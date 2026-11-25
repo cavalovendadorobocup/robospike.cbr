@@ -1,0 +1,331 @@
+# config.py -- TUDO que se ajusta no robo das rodas (HubDrive) fica aqui.
+#
+# Coordenadas da coleta (mm): x cresce para dentro da cidade (linha azul em
+# x = -892), y cresce para o lado do vermelho onde a rota do Ecoponto termina.
+
+from pybricks.parameters import Port, Direction, Axis
+
+# =============================================================================
+# MODOS
+# =============================================================================
+FAZER_COLETA = True            # False: so a rota do Ecoponto
+USAR_GARRA = True              # False: testa so as rodas (cubos e lixeiras simulados)
+DEBUG = True                   # mudancas de etapa/cor no terminal
+DEBUG_RETA = True              # erro de rumo a cada 500 ms nas retas da rota
+
+# =============================================================================
+# HARDWARE
+# =============================================================================
+PORTA_SENSOR_ESQ = Port.A      # sensor de cor de baixo, esquerdo
+PORTA_SENSOR_DIR = Port.B      # sensor de cor de baixo, direito
+PORTA_TRAS_DIR = Port.C
+PORTA_DIANT_ESQ = Port.D
+PORTA_DIANT_DIR = Port.E
+PORTA_TRAS_ESQ = Port.F
+# velocidade NEGATIVA = robo para frente (testado)
+DIRECAO_TRAS_DIR = Direction.COUNTERCLOCKWISE    # C
+DIRECAO_DIANT_ESQ = Direction.CLOCKWISE          # D
+DIRECAO_DIANT_DIR = Direction.COUNTERCLOCKWISE   # E
+DIRECAO_TRAS_ESQ = Direction.CLOCKWISE           # F
+SINAL_GIRO_DIREITA = 1
+HUB_LADO_CIMA = Axis.Z         # hub deitado, tela para cima
+HUB_LADO_FRENTE = Axis.X
+SINAL_IMU_HORARIO = 1          # heading aumenta girando para a direita
+GIRO_GRAUS_POR_VOLTA = 362.25  # media de 4 medidas 24/11 (calibrar_giro.py): 363.83 362.73 (devagar)
+                               # e 360.35 362.10 (rapido)
+
+# Medidas do robo
+DIAMETRO_RODA_MM = 64.3        # medido: 5 voltas = 1010 mm
+DIST_CENTRO_GARRA_MM = 175     # centro do robo ao centro do cubo preso na garra
+DIST_SENSOR_CENTRO_MM = 84     # sensores A/B de baixo a frente do centro
+MM_POR_GRAU = 3.14159265 * DIAMETRO_RODA_MM / 360
+
+# =============================================================================
+# CORES DO PISO (sensores A/B de baixo)
+# =============================================================================
+VERMELHO_H_MIN, VERMELHO_H_MAX, VERMELHO_S_MIN = 330, 15, 45
+AMARELO_H_MIN, AMARELO_H_MAX, AMARELO_S_MIN = 35, 85, 25
+VERDE_H_MIN, VERDE_H_MAX, VERDE_S_MIN = 110, 165, 20
+AZUL_H_MIN, AZUL_H_MAX, AZUL_S_MIN = 190, 260, 35
+PRETO_V_MAX = 20
+BRANCO_S_MAX, BRANCO_V_MIN = 40, 50
+REFERENCIA_VENCE_DESCONHECIDO = True   # um sensor numa cor da rota e o outro desconhecido: vale a cor
+
+CICLO_MS = 25                  # ciclo da rota
+CICLO_MOVIMENTO_MS = 20        # ciclo dos giros e movimentos
+CONFIRMACOES_COR = 3           # leituras iguais para confirmar uma cor
+CONFIRMACOES_AMARELO = 1       # amarelo confirma na 1a leitura (vira logo)
+
+# =============================================================================
+# ROTA DO ECOPONTO
+# =============================================================================
+VEL_AVANCO = -340              # deg/s (negativo = frente; era -260)
+VEL_TRANSICAO = -340           # um sensor no preto e o outro no branco
+VEL_SAIDA_VERMELHO = 200       # re
+LEITURAS_LIVRES_SAIDA = 3
+RE_ADICIONAL_MS = 300
+TIMEOUT_SAIDA_VERMELHO_MS = 3500
+TIMEOUT_ETAPA_MS = 30000       # 0 = sem limite
+SEM_ACAO_SEGUE_EM_FRENTE = True  # cor desconhecida no chao: segue em frente (nao para)
+RE_AZUL_MM = 50                # viu o azul no inicio: re de 5 cm antes de girar para Leste
+# Distancia das lixeiras no trecho Oeste, medida pelo E (nao depende de onde o robo comecou):
+# depois do giro no amarelo, se afasta ate o E medir E_REF_MM e volta ate DIST_LIXEIRAS_MM.
+# 26/11: com o robo mais largo, 22 deixava a lateral COLADA nas caixas -> +15 mm (1,5 cm)
+E_PARAR_MM = 41               # chega devagar ate o E marcar isto (o E nao mede menos de ~40)
+CHEGAR_MAIS_MM = 20            # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
+                               # mais: maior = mais perto das caixas
+VEL_CHEGAR_E = 100            # deg/s de lado nessa chegada (devagar, mas andando sem parar)
+E_ANTES_ULTIMO_MM = 60         # para aqui (o E mede bem) e dali faz o ultimo deslize sem conferir:
+                               # 60 - 37 = 23 mm, o mesmo tamanho que antes deixava colado vindo de 45
+DIST_LIXEIRAS_MM = 37          # ~1,5 cm (em "leitura do E"): mede a ~4 cm e chega o resto sem conferir
+                               # (o E nao mede menos de ~40: abaixo de 44 nao da para conferir)
+ESQUADRAR_NO_AMARELO = False    # antes de girar para as lixeiras: esquadra na borda verde/amarelo
+                               # (paralela a elas) -> passa reto, paralelo, sem bater
+# Passagem pelas lixeiras: segura o RUMO (IMU, da largada) e a LINHA: guarda a posicao
+# de lado no inicio da passagem (ponto inicial) e corrige qualquer deriva de lado.
+MANTER_LINHA_OESTE = True
+# O E na passagem: a cada lixeira mede (so leituras firmes) e corrige linha e rumo.
+# O E nao mede menos de ~40 mm: o alvo tem de ser mensuravel (44 = o mais perto).
+E_NA_PASSAGEM = False          # 26/11: passa RETO pela linha e rumo do ponto principal (o E corrigindo entortava)
+# Borda amarelo;verde embaixo do robo na passagem (paralela as lixeiras): A no amarelo e
+# B no verde = distancia certa; B no amarelo = perto demais das caixas -> se afasta.
+# Medidas de 24/11 (robo ENCOSTADO na lixeira): sensor A a 12,5 cm da face da lixeira e B a
+# 15,5 cm; a borda amarelo;verde fica a 12 cm. Ou seja: mesmo encostado, os dois sensores de
+# baixo ficam no VERDE -> a borda NAO serve para a distancia das lixeiras nesta montagem.
+FIM_PASSAGEM_TOL_MM = 3        # fim da passagem: mais fora que isso da linha do comeco -> volta
+BORDA_NA_PASSAGEM = False      # (idem: os sensores nunca veem o amarelo na passagem)
+ALVO_E_PASSAGEM = 37            # 1,5 cm: o E marca o minimo (40) e nao mexe; so puxa de volta
+                               # se o robo se afastar a ponto do E voltar a medir
+E_NA_LIXEIRA_MM = 80           # E ate isto = esta ao lado de uma lixeira
+MIN_LEITURAS_PASSAGEM = 5
+GANHO_LINHA_PASSAGEM = 0.8     # corrige 80% da distancia errada em cada lixeira
+GANHO_RUMO_PASSAGEM = 0.7
+ZONA_MORTA_RUMO_PASSAGEM = 1.0  # graus: inclinacao menor que isso e ruido
+RUMO_PERTO_PASSAGEM = 1.0      # E no minimo: vira isso para fora, no minimo
+RUMO_MAX_PASSAGEM = 2.0        # graus no maximo por lixeira
+CORR_MAX_PASSAGEM_MM = 25      # mm no maximo por lixeira
+AFASTA_PASSAGEM_MM = 7        # E marcou o minimo (perto demais): se afasta isso
+K_LINHA_OESTE = 6              # deg/s de deslize por mm fora da linha
+U_MAX_LINHA_OESTE = 60         # deg/s no maximo
+E_CONFIAVEL_MM = 44           # abaixo disso o E nao mede direito (minimo ~40)
+# CALIBRACAO do F nas lixeiras: coloque as 5 lixeiras NESTA ordem (a 1a e a que o robo
+# passa primeiro na rota) e rode com CALIBRAR_LIXEIRAS = True. O robo mede o HSV de cada
+# uma e imprime as linhas prontas para colar no HSV_F do garra_cores.py.
+# NA PARTIDA (lixeiras fora de ordem): CALIBRAR_LIXEIRAS = False -> a cor vem do F.
+CALIBRAR_LIXEIRAS = False      # calibrado na mao em 24/11 (calibrar_hsv.py)
+ORDEM_CALIBRACAO = ("VERDE", "MARROM", "AZUL", "AMARELO", "VERMELHO")
+MARGEM_CALIB_H = 8             # folga somada a faixa medida (H em graus)
+MARGEM_CALIB_S = 10
+MARGEM_CALIB_V = 4
+# Referencia no vermelho (depois de ler as lixeiras): vira para o vermelho, anda ate os
+# sensores de baixo verem vermelho e da re ate o CENTRO do robo ficar a esta distancia
+# dele (a 1a rua fica a ~13 cm do vermelho). Depois gira 90 para o azul.
+VEL_ATE_VERMELHO = 120         # deg/s, devagar
+MEDIR_TODA_RUA = True          # toda rua e medida no vermelho mais perto (13/43/73 cm)
+AJUSTE_RUA_MM = 10             # +1 cm: da 1 cm a mais de re no vermelho (14, 44 e 74 cm)
+FOLGA_ATE_VERMELHO_MM = 100    # anda rapido ate isso antes do vermelho, depois devagar
+RE_DEVAGAR_VERMELHO_MM = 60    # depois de ver o vermelho: re devagar ate sair dele
+# Guia pelos cruzamentos: os dois sensores de baixo no preto = cruzamento de uma
+# rua vertical (posicao conhecida). Corrige so QUANTO falta andar (nao desvia).
+GUIAR_CRUZAMENTOS = True
+LINHAS_VERTICAIS_X = (-750, -450, -150, 150)
+MEIA_LINHA_MM = 10             # o sensor ve o preto na borda da linha
+TOL_CRUZAMENTO_MM = 60         # so corrige se o cruzamento estiver perto do esperado
+# Distancia ESTRITA: deslize forte e, se sair da faixa, quase para de andar para frente
+# ate voltar (assim nao encosta nem se afasta das lixeiras).
+VEL_PASSAGEM_LIXEIRAS = -220   # deg/s na passagem pelas lixeiras (era -340: mais tempo para o E corrigir)
+E_REF_MM = 50                  # o E nao mede menos que ~40 mm: mede aqui, onde e confiavel
+# Ajuste da distancia UMA VEZ, parado, antes de passar pelas lixeiras: so com o E
+# estavel (varias leituras iguais), num so deslize, e depois nao mexe mais.
+E_ESTAVEL_LEITURAS = 5        # leituras seguidas...
+E_ESTAVEL_TOL_MM = 4          # ...que variam no maximo isso
+AJUSTE_E_MAX_MM = 60          # desliza no maximo isso por vez
+AFASTA_E_MM = 15              # E marcando 40 (perto demais, nao sabe quanto): se afasta isso
+AJUSTE_E_TENTATIVAS = 7
+VEL_AJUSTE_LATERAL = 150      # deg/s
+
+# =============================================================================
+# GIROS E ALINHAMENTO
+# =============================================================================
+GIRO_NORMAL = 420
+GIRO_LENTO = 260
+GIRO_NORMAL_AMARELO = 240      # giro logo apos o amarelo (mais devagar)
+GIRO_LENTO_AMARELO = 160
+GIRO_ZONA_LENTA_GRAUS = 35
+GIRO_TOLERANCIA_GRAUS = 3
+GIRO_SENTIDO_ERRADO_GRAUS = 5
+GIRO_ERRO_MAX_GRAUS = 25       # sobra maior que isso depois do giro = parada segura
+TIMEOUT_GIRO_MS = 6000
+ASSENTAR_MS = 150              # espera o robo parar antes de medir
+
+# Alinhamento fino (depois de cada giro e antes de cada movimento)
+ALINHAR_TOLERANCIA_GRAUS = 1.0
+ALINHAR_ESTAVEL = 3            # leituras seguidas dentro da tolerancia
+ALINHAR_KP = 25                # velocidade = KP x erro...
+ALINHAR_VEL_MIN = 120          # ...entre este minimo (menos que isso o robo nao gira)...
+ALINHAR_VEL_MAX = 200          # ...e este maximo
+ALINHAR_TIMEOUT_MS = 2500
+ALINHAR_ERRO_MAX_GRAUS = 45
+
+# =============================================================================
+# RETAS (PID do rumo)
+# =============================================================================
+KP_RETA = 14
+KI_RETA = 0.6
+KD_RETA = 0.8
+INTEGRAL_MAX = 50
+CORRECAO_MAX = 90
+LIMITE_DESVIO_RETA_GRAUS = 30  # erro maior = parada segura
+REDIRECIONAR_ATIVO = True      # rota: saiu > 6 graus, para e gira de volta
+REDIRECIONAR_ERRO_GRAUS = 6
+REDIRECIONAR_MAX_SEGUIDOS = 3
+REALINHAR_GRAUS = 6            # coleta: saiu > 6 graus, para e realinha
+REALINHAR_MAX = 6
+
+# Andar na coleta
+VEL_COLETA = 340               # era 260
+VEL_COLETA_LENTA = 120
+DIST_DESACELERAR_MM = 110      # freia aos poucos nesse trecho final
+DIST_ACELERAR_MM = 50          # acelera aos poucos nesse trecho inicial
+ALINHAR_ANTES_RETA_GRAUS = 1.0  # antes de uma reta alinha se estiver mais torto que 1 grau (como antes)
+VEL_LATERAL = 330              # era 250
+KP_LATERAL = 15
+FF_GIRO_LATERAL = -0.235       # medido: o andar de lado pede essa correcao fixa
+CORRECAO_MAX_LATERAL = 250
+FATOR_LATERAL = 1.0
+SINAL_LATERAL = 1              # medido na partida
+FATOR_TRASEIRA_LATERAL = 1.0
+
+# =============================================================================
+# MAPA DA ARENA (mm, mapa_arena.py; estimativas +-5 mm)
+# =============================================================================
+RUAS_COLETA = (600, 300, 0, -300, -600)   # 1a = rua onde a rota termina (medido: 30 cm entre ruas)
+X_LIMITE = 150                            # nao passar do Y1
+CASAS_TODAS_X = (-600, -300, 0, 300, 600)   # casas das ruas (nossas e do adversario)
+ALCANCE_FRENTE_MM = 200                   # do centro do robo ate a ponta da garra (medido)
+FOLGA_CUBO_MM = 30                        # a ponta da garra para a 3 cm de um cubo nao visitado
+CASAS_RUA_X = (-600, -300, 0)
+TRANSVERSAIS_X = (150, -150, -450, -750)  # ordem na volta
+SLOTS_Y = (-520, -260, 0, 260, 520)
+X_LINHA_AZUL = -892
+X_GIRO = -960                  # onde gira 180 (entre a linha azul e o verde)
+X_LATERAL = -1044              # centro da area verde: onde anda de lado
+X_PLATAFORMA = -1328
+# Medido 24/11 na linha azul, da divisa verde/vermelho: 13 + 30+30+30+30 + 13 cm
+# -> ruas a 130 mm do vermelho e 300 mm entre si; vermelho em |y| = 730.
+Y_VERMELHO_OESTE = 730
+
+# =============================================================================
+# COLETA
+# =============================================================================
+PEGAR_DOIS = False             # True: pega 1, procura outro e empilha (2 por viagem)
+RECUO_DESCER_MM = 25           # depois de ler a cor: recua isso, desce a garra aberta e volta
+                               # (nunca desce a garra em cima do cubo)
+RECUO_PEGAR_MM = 20            # le a cor e desce a garra com o cubo 20 mm mais longe
+GIRAR_EM_CIMA_DA_CASA = False  # pegou na rua: anda ate o centro ficar em cima da casa e so entao gira
+AJUSTE_GIRO_CASA_MM = 0        # + = gira mais a frente da casa, - = mais atras
+AVANCO_DEPOIS_PEGAR_MAX_MM = 220  # nunca anda mais que isso (nao chega no cubo da proxima casa)
+AVANCO_DEPOIS_PEGAR_MM = 90    # pegou: anda 4 cm para frente antes de girar (nao acerta o cubo do lado)
+AVANCO_PEGAR_MM = 15           # depois de descer, avanca isso e fecha (era 20: fecha 5 mm mais longe)
+VEL_APROX_PEGAR = 60
+PROCURAR_CUBO_MM = 60          # o A nao viu nada: avanca devagar ate isso procurando o cubo
+VEL_PROCURA_CUBO = 70          # deg/s (devagar: para antes de encostar)
+GUIAR_AZUL_NA_VOLTA = True     # atravessando a linha azul: corrige a posicao por ela
+TOL_AZUL_MM = 150              # (corrige erros grandes: rodas patinando)
+NAO_PEGAR_COM_BRANCO_OPOSTO = True  # transversal: cubo com um BRANCO do outro lado da rua (mesma x) -> nao pega, segue
+SINALIZAR_SEM_LIXEIRA = True   # com TODAS as lixeiras lidas: cubo de cor sem lixeira -> apita e nao pega
+DIST_GIRO_TRANSVERSAL_MM = 200 # transversal: gira com o centro a 20 cm do cubo (afasta so 5 cm de lado:
+                               # com 9 cm as rodas pegavam no vermelho na rua de cima)
+ASSENTAR_NA_LINHA_MM = 40      # voltando de lado para a rua: procura a linha preta ate isso
+# Calibra o rumo pela linha preta da rua: o quanto o robo precisa deslizar para seguir a
+# linha numa reta longa mostra o quanto o giroscopio esta torto (deriva).
+CALIBRAR_PELA_LINHA = False
+LINHA_CALIB_MIN_MM = 250       # base minima entre dois toques no mesmo sensor (soma as retas da rua)
+LINHA_CALIB_MAX_GRAUS = 6      # mais torto que isso = leitura estranha (perdeu a linha): ignora
+LINHA_CALIB_FILTRO = 0.6       # corrige 60% de cada medida
+PEGAR_PRETO_TRANSVERSAL = True # transversal: o E viu cubo e o A leu nada -> tenta pegar (cubo preto le como vazio)
+PROCURAR_PRETO_LADO_MM = 80    # transversal: depois de girar, desliza ate isso para a direita procurando o preto
+CHEGA_RELER_MM = 10            # cor incerta: chega isso e le de novo (ate 2 vezes)
+RECUO_ANTES_DE_GIRAR_MM = 120  # cubo que ficou na rua: recua antes de girar 180
+
+# Esquadro na linha azul (corrige o giroscopio e a distancia ao entrar na cidade)
+ALINHAR_NA_AZUL = True
+FOLGA_AZUL_MM = 70             # comeca o esquadro 7 cm antes da linha azul (fora dela)
+RECUO_ESQUADRO_MM = 30         # depois da 1a passada, volta isso e esquadra de novo, devagar
+VEL_ESQUADRO_FINO = -30        # 2a passada (precisao)
+VEL_ESQUADRO = -80
+LIMITE_ESQUADRO_GRAUS = 300
+TIMEOUT_ESQUADRO_MS = 4000
+ESQUADRO_MAX_CORRECAO_GRAUS = 20
+ESQUADRO_GIRO_MAX_GRAUS = 10   # numa passada, se girar mais que isso: um sensor nao acha a borda
+ESQUADRO_PASSADAS_IGUAIS = 1.5 # as 2 passadas dao o mesmo rumo (graus): esquadro confiavel
+ESQUADRO_DERIVA_FILTRO = 0.5   # cada esquadro corrige metade da deriva do giroscopio (as 2 ultimas ruas)
+ESQUADRO_CORRIGE_RUMO = False  # esquadro so acerta a POSICAO: A e B a 3,5 cm erram o rumo ~2 graus
+ESQUADRO_FILTRO_DUPLO = 1.0    # esquadro confiavel: vira o rumo da arena inteiro
+ESQUADRAR_NA_PARTIDA = True    # comecou vendo o vermelho ou o amarelo: esquadra nessa borda antes de girar
+ESQUADRAR_NA_LARGADA = False   # NAO esquadra na largada (so ao entrar na cidade, como pedido)
+ESQUADRAR_NO_VERMELHO = True   # coleta: esquadra na borda verde;vermelho antes de cada rua
+GIRAR_PELA_ARENA = True        # giros miram o rumo da arena, nao o do ultimo esquadro
+ESQUADRO_CONFIAVEL_GRAUS = 4   # esquadro ate isso atualiza o rumo da arena...
+ESQUADRO_FILTRO = 0.3          # ...so 30% (um esquadro torto nao estraga os giros)
+DESVIO_ESQUERDA_MM = 0         # sem deslize na entrada: o robo ja para em cima da linha preta
+
+# Centralizar na linha preta (parado, antes de cada cubo): desliza devagar ate o
+# sensor de baixo achar as duas bordas da linha e fica com ela no meio (+ o desvio acima)
+ALINHAR_NA_PRETA = False       # SEM alinhamento na linha preta: segue o rumo medido no azul
+                               # e A/B so guiam (cruzamentos corrigem quanto falta andar)
+VEL_CENTRALIZAR = 220          # deg/s andando de lado na varredura (era 180)
+SEGUIR_LINHA_NA_RUA = True     # na rua: A e B seguram o robo com a linha preta no meio deles
+U_LINHA = 60                   # deg/s de deslize para trazer a linha de volta ao meio
+# Centralizacao de ONTEM A NOITE (A e B acham as bordas da linha pela cor PRETO):
+VEL_BORDAS = 120               # deg/s andando de lado (devagar)
+LATERAL_MAX_MM = 40            # na area verde, mais que isso de lado: gira, anda reto e gira
+Y_FRENTE_MAX = 520             # ...so entre -520 e 520 (virado para as pontas a garra alcanca o vermelho)
+CURTO_ESCURO = 0.55            # "linha" = mais escuro que 55% do branco lido no comeco
+
+# Lixeiras
+# Mais de um cubo na mesma lixeira: cada um e solto num lugar diferente ao longo dela (y).
+# A lixeira tem ~16 cm: o 1o cubo vai 4 cm para um lado e o 2o 4 cm para o outro -> 3 cm
+# entre os dois (a garra nao esbarra no que ja esta la) e 1,5 cm ate a beirada.
+# (era 0, -45: o 1o no meio e o 2o a 5 mm dele -> a garra derrubava o 1o)
+LUGARES_NA_LIXEIRA_MM = (40, -40, 0)
+RE_ANTES_DE_SOLTAR_MM = 8      # chegou na lixeira: da uma re de milimetros e so entao solta
+# Chegar na lixeira pela divisa verde;amarelo (medida: a lixeira fica a 12 cm dela). O robo
+# anda devagar ate o A/B ver o amarelo e dali anda o que falta: no fim (depois da re) o
+# centro do cubo fica CUBO_DENTRO_DA_LIXEIRA_MM depois da frente da lixeira.
+LIXEIRA_PELA_DIVISA = True
+X_DIVISA_AMARELO = -1184       # x da divisa verde;amarelo (mapa)
+DIST_DIVISA_LIXEIRA_MM = 120   # da divisa ate a frente da lixeira (medido)
+CUBO_DENTRO_DA_LIXEIRA_MM = 26 # centro do cubo depois da frente da lixeira (o mesmo lugar de antes)
+PROCURAR_DIVISA_MM = 110       # procura o amarelo ate isso (a divisa fica ~56 mm a frente dos sensores);
+                               # nao achou = vai pela conta das rodas
+APROXIMAR_LIXEIRA_MM = 10      # ao soltar, para 2 cm mais longe da caixa (era 30: batia nela)
+CONTAR_LIXEIRAS_NA_ROTA = True # E/F contam as lixeiras na rota e medem o HSV de cada uma
+MOSTRAR_EF_MS = 250
+DIST_LIXEIRA_MM = 80           # E <= isto = lixeira ao lado (passa a ~42; no vao le mais longe)
+MIN_AMOSTRAS_LIXEIRA = 3       # leituras perto para contar como lixeira
+FOLGA_GRUPO_MM = 30            # falha do E menor que isso nao divide a lixeira
+MIN_VOTOS_COR = 3              # cor da lixeira: o F precisa le-la pelo menos isso
+DIST_MIN_ENTRE_LIXEIRAS_MM = 170  # centros mais perto que isso = a mesma lixeira (sao 260 mm)
+LARGURA_MAX_LIXEIRA_MM = 220   # trecho do E mais comprido = 2 lixeiras grudadas: divide pela cor
+TOL_SLOT_CONFIAVEL_MM = 90      # com menos de 5 lixeiras: cada uma ate 9 cm da posicao certa
+TOL_SLOT_MM = 130              # avisa se a ordem e a distancia andada nao batem
+
+# Sensores E/F do HubGripper (lateral esquerda)
+SENSOR_LATERAL_X_MM = 0        # E/F a frente (+) ou atras (-) do centro
+DIST_CUBO_LATERAL_MM = 100     # E <= isto = cubo ao lado
+LEITURAS_LATERAL = 5
+
+# Comunicacao com o HubGripper
+# Canais pouco usados (na competicao outros robos Pybricks usam 1 e 2) e uma assinatura:
+# cada hub so aceita mensagem com ASSINATURA_RADIO no fim (de outro robo e ignorada).
+CANAL_COMANDO = 41
+CANAL_STATUS = 42
+ASSINATURA_RADIO = 73            # pequena: a mensagem de radio tem tamanho maximo
+TIMEOUT_GARRA_MS = 8000         # sem resposta: reenvia (comando comecado espera ate 3x)
+
+# Simulacao (so com USAR_GARRA = False)
+LIXEIRAS_SIMULADAS = {520: "AZUL", 260: "VERDE", 0: "VERMELHO", -260: "AMARELO"}
+CUBOS_SIMULADOS = {(-600, 600): "AZUL", (-150, 450): "AZUL", (0, 300): "BRANCO",
+                   (150, 150): "VERDE", (-300, 0): "VERMELHO", (-450, -150): "AMARELO"}
+PAUSA_SIMULADA_MS = 1000
