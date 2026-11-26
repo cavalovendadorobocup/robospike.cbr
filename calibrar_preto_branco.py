@@ -137,3 +137,4 @@ if all(c in refl for c in ORDEM):
 else:
     print("  (faltou medir alguma: precisa de VAZIO, PRETO e BRANCO)")
 hub.speaker.beep(600, 300)
+
