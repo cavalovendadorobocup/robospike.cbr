@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Pybricks: enviar e iniciar HubGripper",
+      "type": "process",
+      "command": "pybricksdev",
+      "args": ["run", "ble", "--name", "HubGripper", "--no-wait", "garra_servidor.py"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"reveal": "always", "focus": false, "panel": "dedicated"},
+      "problemMatcher": []
+    },
+    {
+      "label": "Pybricks: enviar e iniciar HubDrive",
+      "type": "process",
+      "command": "pybricksdev",
+      "args": ["run", "ble", "--name", "HubDrive", "--no-wait", "partida.py"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"reveal": "always", "focus": false, "panel": "dedicated"},
+      "problemMatcher": []
+    },
+    {
+      "label": "Pybricks: iniciar os dois Hubs",
+      "dependsOn": [
+        "Pybricks: enviar e iniciar HubGripper",
+        "Pybricks: enviar e iniciar HubDrive"
+      ],
+      "dependsOrder": "sequence",
+      "group": {"kind": "build", "isDefault": true},
+      "presentation": {"reveal": "always", "focus": false, "panel": "dedicated"},
+      "problemMatcher": []
+    }
+  ]
+}

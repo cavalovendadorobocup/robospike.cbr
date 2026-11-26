@@ -317,7 +317,11 @@ print("GARRA PRONTA: esperando comandos no canal", CANAL_COMANDO)
 
 cron_mostrar = StopWatch()
 while True:
-    msg = radio.observe(CANAL_COMANDO)
+    try:
+        msg = radio.observe(CANAL_COMANDO)
+    except (RuntimeError, ValueError):
+        # Ignora pacote de comando danificado e continua aguardando o proximo.
+        msg = None
     if isinstance(msg, tuple) and len(msg) == 3 and msg[2] == ASSINATURA_RADIO \
             and msg[0] != seq_atendida and msg[0] > 0:      # so do NOSSO HubDrive
         seq_atendida, comando = msg[0], msg[1]

@@ -101,10 +101,10 @@ REFL_PRETO_MIN = 1
 AMB_PRETO_MAX = 1
 
 # Limites F; None ate a primeira calibracao. O runtime usa reflexao apenas no A.
-PB_POR_REFLEXAO_F = None
-REFL_BRANCO_MIN_F = None
-REFL_PRETO_MIN_F = None
-AMB_PRETO_MAX_F = None
+PB_POR_REFLEXAO_F = True
+REFL_BRANCO_MIN_F = 8
+REFL_PRETO_MIN_F = 1
+AMB_PRETO_MAX_F = 1
 
 
 def cor_lado(hsv, dist_mm=2000):

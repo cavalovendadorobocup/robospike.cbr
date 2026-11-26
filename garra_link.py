@@ -23,7 +23,11 @@ GARRA = {"seq": 0, "erguida": False, "cubos": []}
 def status(robo):
     """Ultimo status da NOSSA garra (tupla com a assinatura no fim) ou None. Mensagem de
     outro robo no mesmo canal e ignorada."""
-    st = robo.radio.observe(CANAL_STATUS)
+    try:
+        st = robo.radio.observe(CANAL_STATUS)
+    except (RuntimeError, ValueError):
+        # Um pacote BLE danificado nao deve derrubar a coleta; aguarda-se o proximo.
+        return None
     if isinstance(st, tuple) and len(st) >= 9 and st[8] == ASSINATURA_RADIO:
         return st
     return None
