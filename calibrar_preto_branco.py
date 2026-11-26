@@ -2,7 +2,7 @@
 # pela REFLEXAO (separa o branco) e pela LUZ AMBIENTE (separa o preto do vazio: o cubo tapa a
 # luz da sala). Imprime os limites para o garra_cores.py. FACA NA ARENA, com a luz de la.
 # Roda no HubGripper:
-#   .\calibrar_preto_branco.bat   (ou: pybricksdev run ble --name HubGripper calibrar_preto_branco.py)
+#   .\calibrar_preto_branco.bat (atualiza garra_cores.py ao concluir com amostras completas)
 #
 # Na ordem: VAZIO, PRETO, BRANCO (o painel mostra 0, P, B).
 #   1. VAZIO: nada na frente do A (como numa casa vazia). Aperte DIREITA.
