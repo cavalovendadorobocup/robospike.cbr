@@ -583,11 +583,16 @@ def coletar(robo):
         do robo EM CIMA da casa: e o meio entre as duas transversais (o mais longe dos
         cubos delas, ~21 cm de cada lado)."""
         anda = AVANCO_DEPOIS_PEGAR_MM
-        if GIRAR_EM_CIMA_DA_CASA and casa is not None and pose.d == LESTE and pose.y in RUAS_COLETA:
+        na_rua = casa is not None and pose.d == LESTE and pose.y in RUAS_COLETA
+        if GIRAR_NA_ENCRUZILHADA and na_rua:
+            # o centro do robo vai para a ENCRUZILHADA logo atras da casa (rua x transversal)
+            anda = casa[0] - 150 - pose.x
+            anda = max(-AVANCO_DEPOIS_PEGAR_MAX_MM, min(AVANCO_DEPOIS_PEGAR_MAX_MM, anda))
+        elif GIRAR_EM_CIMA_DA_CASA and na_rua:
             anda = casa[0] + AJUSTE_GIRO_CASA_MM - pose.x
             anda = max(0, min(AVANCO_DEPOIS_PEGAR_MAX_MM, anda))
-        if anda > 0:
-            passo("anda %d mm antes de girar (longe dos cubos do lado)" % anda, robo.reta, anda)
+        if abs(anda) >= 1:
+            passo("anda %d mm antes de girar" % anda, robo.reta, anda)
             pose.x += _FRENTE[pose.d][0] * anda
             pose.y += _FRENTE[pose.d][1] * anda
 

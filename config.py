@@ -227,6 +227,9 @@ PEGAR_DOIS = False             # True: pega 1, procura outro e empilha (2 por vi
 RECUO_DESCER_MM = 25           # depois de ler a cor: recua isso, desce a garra aberta e volta
                                # (nunca desce a garra em cima do cubo)
 RECUO_PEGAR_MM = 20            # le a cor e desce a garra com o cubo 20 mm mais longe
+GIRAR_NA_ENCRUZILHADA = True   # 27/11 (pedido): pegou na rua -> o centro vai para a encruzilhada
+                               # logo atras da casa (rua x transversal) e gira 180 ali. Vale mais
+                               # que GIRAR_EM_CIMA_DA_CASA e AVANCO_DEPOIS_PEGAR_MM
 GIRAR_EM_CIMA_DA_CASA = False  # pegou na rua: anda ate o centro ficar em cima da casa e so entao gira
 AJUSTE_GIRO_CASA_MM = 0        # + = gira mais a frente da casa, - = mais atras
 AVANCO_DEPOIS_PEGAR_MAX_MM = 220  # nunca anda mais que isso (nao chega no cubo da proxima casa)
@@ -275,7 +278,11 @@ DESVIO_ESQUERDA_MM = 0         # sem deslize na entrada: o robo ja para em cima 
 # sensor de baixo achar as duas bordas da linha e fica com ela no meio (+ o desvio acima)
 VEL_CENTRALIZAR = 220          # deg/s andando de lado na varredura (era 180)
 SEGUIR_LINHA_NA_RUA = True     # na rua: A e B seguram o robo com a linha preta no meio deles
-U_LINHA = 60                   # deg/s de deslize para trazer a linha de volta ao meio
+U_LINHA = 60                   # deg/s de deslize para trazer a linha de volta ao meio (maximo)
+LINHA_PROPORCIONAL = True      # 27/11: desliza proporcional a quanto a linha cobre o sensor
+                               # (antes: 0 ou 60 de uma vez = robo ziguezagueando). False = antigo
+LINHA_ZONA_MORTA = 0.15        # diferenca A x B (fracao do branco) menor que isso: nao desliza
+LINHA_ERRO_CHEIO = 0.5         # diferenca a partir disso: desliza U_LINHA inteiro
 SEGUIR_LINHA_COMECANDO_NELA = True  # a reta comeca com UM sensor em cima da linha preta: segue
                                # mesmo assim (antes desligava o seguir a reta inteira, sem avisar)
 # Centralizacao de ONTEM A NOITE (A e B acham as bordas da linha pela cor PRETO):

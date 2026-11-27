@@ -434,7 +434,14 @@ class Robo:
             vel = -mag * sinal
             c = pid.correcao()
             u = 0
-            if lim is not None:
+            if lim is not None and LINHA_PROPORCIONAL:
+                # PROPORCIONAL: quanto mais a linha cobre um sensor, mais desliza para ela
+                # (A mais escuro = linha para a esquerda). Os dois iguais (branco dos dois
+                # lados, ou cruzamento): nao desliza.
+                e = (vb - va) / claro
+                if abs(e) > LINHA_ZONA_MORTA:
+                    u = -U_LINHA * max(-1.0, min(1.0, e / LINHA_ERRO_CHEIO))
+            elif lim is not None:
                 if va < lim and vb >= lim:       # linha encostou no A (esquerda)
                     u = -U_LINHA
                 elif vb < lim and va >= lim:     # encostou no B (direita)
