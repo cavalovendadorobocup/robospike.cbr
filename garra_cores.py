@@ -24,18 +24,20 @@ CORES = ("NADA", "BRANCO", "VERMELHO", "AMARELO", "VERDE", "AZUL", "INCERTA", "M
 #   azul (205, 86, 30) (208, 90, 67) (199, 77, 15)  amarelo (52, 62, 42) (53, 59, 35)
 #   vermelho (346, 70, 24)  lixeira PRETA / nada do lado: (180, 57, 7) -> le "nada"
 # Cada faixa junta a lixeira medida agora com o que ja valia (cubos das transversais).
+# RECALIBRADO 27/11 (calibracao do F) -- antes: vermelho (325, 20, 40, 100, 6, 100)
+#   amarelo (35, 65, 45, 100, 15, 100)  verde (155, 178, 52, 100, 11, 100)
+#   azul (195, 220, 55, 100, 12, 100)   marrom (322, 25, 19, 45, 2, 12)
 HSV_F = (
-    # CALIBRADO 26/11 (calibrar_hsv.py, F de volta no lugar), lixeiras a ~1,5 cm. Mediana
-    # medida em cada cor; as faixas tem um pouco de folga no V (partes mais escuras da arena).
-    ("BRANCO", 0, 360, 0, 30, 45, 100),
-    ("VERMELHO", 330, 15, 70, 100, 8, 100),     # (346, 88, 18)
-    ("AMARELO", 35, 65, 50, 100, 15, 100),      # (50, 69, 34)
-    ("VERDE", 155, 178, 65, 100, 11, 100),      # (165, 81, 15); o "nada" le (168..180, 51..66, 7)
-    ("AZUL", 195, 220, 75, 100, 12, 100),       # (206, 91, 28)
+    ("BRANCO",   0,   360,  0,  12,  60, 100),
+    # V minimos baixados 27/11: na passagem (E = 40) o F leu amarelo (49, 70, 33..34),
+    # verde (161, 78, 13..14) e vermelho (345, 89, 21..35) -> com 38/21/21 o amarelo e o verde davam NADA
+    ("VERMELHO", 336, 353, 78, 100, 12, 100),   # (344, 89, 25)
+    ("AMARELO", 40, 58, 59, 100, 25, 100),      # (49, 70, 44)
+    ("VERDE", 155, 171, 70, 100, 10, 100),      # (163, 80, 25); o "nada" le (168..180, 51..66, 7)
+    ("AZUL", 199, 216, 82, 100, 31, 100),       # (207, 92, 36)
     ("PRETO", 175, 205, 30, 60, 10, 22),
-    ("MARROM", 322, 25, 19, 45, 2, 12),         # (10, 29, 5)
-    ("MARROM", 170, 220, 5, 29, 10, 25),        # (valores antigos do marrom: outra luz)
-    ("MARROM", 0, 360, 0, 15, 4, 14),
+    ("MARROM", 322, 18, 12, 49, 3, 8),          # (10, 39, 4); V minimo 3: a borda da lixeira amarela
+                                                # leu (10, 43, 1) e virou MARROM (10 votos)
 )
 # Preto bem escuro (V 8..9) e quase igual ao "nada" (V 7): so vale se o E ve
 # alguma coisa do lado (lixeira ou cubo perto).
@@ -57,16 +59,19 @@ E_PERTO_MM = 120               # o E ve a lixeira/cubo do lado (sem nada ele mar
 #   amarelo (48, 75, 29)  vermelho (348, 91, 8)  marrom (10, 32, 5) (10, 43, 1)
 #   PRETO NOVO (240, 36, 1): quase nao reflete (V 1, como o vazio) -> separa pelo H e S
 #   vazio: V 0 (H e S quaisquer)
+# RECALIBRADO 27/11 (calibrar_cubos.py):
+#   verde (160, 66, 2) e (150, 64, 1) -> este com V 1 = igual ao vazio (cubo longe demais)
+#   azul (224, 88, 2) (220, 93, 15)   amarelo (40, 78, 7) v 2..18, (46, 75, 8)
+#   vermelho (342, 91, 4) (348, 91, 2)
+#   -> o amarelo agora le V 7..8: o V minimo dele desceu de 13 para 3 (com 13 lia NADA)
 HSV_A = (
-    # branco x preto pelo TOM e SATURACAO (o brilho muda com a distancia e trocava os dois):
-    #   branco novo: S 8..11 (H ~205)   preto novo: H ~240, S ~36 (azulado escuro)
-    ("BRANCO", 0, 360, 0, 19, 3, 100),
-    ("PRETO", 200, 280, 20, 50, 1, 19),         # o vazio longe tem S 55..75
-    ("VERMELHO", 330, 20, 75, 100, 3, 100),     # cubo: (350, 88, 10) - S alto separa do marrom
-    ("AMARELO", 30, 70, 50, 100, 3, 100),
-    ("VERDE", 140, 190, 55, 100, 3, 100),       # cubo: (150, 67, 8)
-    ("AZUL", 191, 235, 70, 100, 3, 100),        # cubo: (220, 92, 18)
-    ("MARROM", 0, 30, 21, 74, 1, 12),           # marrom novo (10, 24, 7); S abaixo do vermelho (75+)            # cubo: (10, 68, 4) e (10, 43, 1) - S abaixo do vermelho     # escuro: so H 0..30 e S 25..60 (o longe tem S 55..75 em H 180..300)
+    ("BRANCO",   0,   360,  0,  10,  35, 100),  # brilho alto + saturacao baixa = so branco real
+    ("PRETO",    180, 290,  15, 65,  1,  5),    # preto real tem tom azulado escuro (ex: 240, 36, 1) e V <= 5
+    ("VERMELHO", 325, 25,   40, 100, 1,  100),
+    ("AMARELO",  30,  70,   45, 100, 3,  100),
+    ("VERDE",    140, 190,  48, 100, 2,  100),
+    ("AZUL",     191, 235,  60, 100, 2,  100),
+    ("MARROM",   0,   45,   15, 74,  2,  12),
 )
 
 
@@ -96,15 +101,20 @@ def cor_frente(hsv):
 # Medido 26/11 (cada modo separado): vazio refl 0 / amb 2; preto refl 2 / amb 0;
 # branco refl 40..50 / amb 0..1.
 PB_POR_REFLEXAO = True
-REFL_BRANCO_MIN = 21
-REFL_PRETO_MIN = 1
-AMB_PRETO_MAX = 1
+REFL_BRANCO_MIN = 999      # branco continua sendo lido pelo HSV (100% de acerto)
+REFL_BRANCO_MAX = 999
+REFL_PRETO_MIN = 1         # no teste: preto deu 1..4 (vazio deu 0)
+REFL_PRETO_MAX = 8         # margem de seguranca acima do 4
+AMB_PRETO_MAX = 0.5        # no teste: preto tapou a luz para 0.0..0.2 (vazio deu > 1.0)
+
 
 # Limites F; None ate a primeira calibracao. O runtime usa reflexao apenas no A.
 PB_POR_REFLEXAO_F = True
-REFL_BRANCO_MIN_F = 8
+REFL_BRANCO_MIN_F = 24
+REFL_BRANCO_MAX_F = 100
 REFL_PRETO_MIN_F = 1
-AMB_PRETO_MAX_F = 1
+AMB_PRETO_MAX_F = 0
+
 
 
 def cor_lado(hsv, dist_mm=2000):

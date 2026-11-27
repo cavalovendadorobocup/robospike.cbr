@@ -125,6 +125,7 @@ def _de_lado_pelo_verde(robo, pose, y):
 
 
 _RUMO_LESTE = [None]      # rumo (IMU) do Leste da ARENA: os giros miram nele + 90 x d
+_PRIMEIRO_PONTO = [False]  # o rumo da arena ja foi fixado no 1o esquadro da linha azul
 
 
 def calibrar_pela_linha(robo):
@@ -133,7 +134,7 @@ def calibrar_pela_linha(robo):
     torto D/A rad. Corrige o rumo da arena (e o alvo) com parte disso. Base de 40-60 cm:
     muito mais preciso que o esquadro (A e B a 3,5 cm)."""
     m = robo.linha_medida
-    if not CALIBRAR_PELA_LINHA or m is None or _RUMO_LESTE[0] is None:
+    if RUMO_PELO_PRIMEIRO_PONTO or not CALIBRAR_PELA_LINHA or m is None or _RUMO_LESTE[0] is None:
         return
     andou, lado = m
     if abs(andou) < LINHA_CALIB_MIN_MM:
@@ -264,7 +265,18 @@ def esquadrar_na_azul(robo, pose):
         print("  (esquadro: as duas passadas deram %.1f e %.1f graus: vale a 2a)" % (
             norm180(rumos[0] - alvo_antes), corr))
     robo.alvo = rumos[-1]                    # o reto da RUA, medido na linha azul
-    if not ESQUADRO_CORRIGE_RUMO:
+    if RUMO_PELO_PRIMEIRO_PONTO:
+        # PRIMEIRO PONTO: o 1o esquadro confiavel na linha azul fixa o rumo da arena; dali
+        # em diante TODO esquadro so acerta a POSICAO e o robo anda reto por esse rumo
+        duplo = len(rumos) == 2 and abs(norm180(rumos[1] - rumos[0])) <= ESQUADRO_PASSADAS_IGUAIS
+        if not _PRIMEIRO_PONTO[0] and duplo and abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS:
+            _PRIMEIRO_PONTO[0] = True
+            _RUMO_LESTE[0] = rumos[-1]
+            print("  PRIMEIRO PONTO: rumo da arena fixado na linha azul (%+.1f graus)" % corr)
+        else:
+            robo.alvo = alvo_antes           # rumo do primeiro ponto (o esquadro so acertou o x)
+        robo.alinhar_fino(25, parar_no_vermelho=False)
+    elif not ESQUADRO_CORRIGE_RUMO:
         # A e B ficam a ~3,5 cm: um esquadro so erra ~2 graus. Ele acerta a POSICAO (x da
         # linha azul) e corrige a DERIVA do giroscopio so aos poucos (uma parte de cada vez)
         f = ESQUADRO_DERIVA_FILTRO if abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS else 0.0
@@ -709,8 +721,13 @@ def coletar(robo):
                 continue
             x_ler = vx + SENSOR_LATERAL_X_MM
             if x_ler > pose.x:
-                continue
-            passo("olha a transversal x=%d" % vx, mover, robo, pose, x_ler, rua)
+                # transversal que ficou para tras (D3/E3: a rua termina em x=-255 por causa
+                # da casa do adversario em x=0): volta de RE ate ela (a garra fica longe do x=0)
+                if x_ler - pose.x > RE_TRANSVERSAL_MAX_MM:
+                    continue
+                passo("re ate a transversal x=%d (ficou para tras)" % vx, mover, robo, pose, x_ler, rua)
+            else:
+                passo("olha a transversal x=%d" % vx, mover, robo, pose, x_ler, rua)
             casa = (vx, y_casa)
             dist, cor = garra.ler_lado(robo, casa)
             if dist > DIST_CUBO_LATERAL_MM:
@@ -766,8 +783,10 @@ def coletar(robo):
                               "VERMELHO", "VERDE")
         if esquadrou:
             corr = robo.esquadro_corr
-            if not ESQUADRO_CORRIGE_RUMO:
+            if RUMO_PELO_PRIMEIRO_PONTO or not ESQUADRO_CORRIGE_RUMO:
                 f = ESQUADRO_DERIVA_FILTRO if abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS else 0.0
+                if RUMO_PELO_PRIMEIRO_PONTO:
+                    f = 0.0                                  # so a posicao: o rumo e o do primeiro ponto
                 if _RUMO_LESTE[0] is not None:
                     _RUMO_LESTE[0] += f * corr               # deriva do giroscopio, aos poucos
                 robo.alvo = robo.alvo - corr + f * corr

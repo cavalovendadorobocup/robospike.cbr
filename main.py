@@ -69,10 +69,10 @@ CONFIRMACOES_COR = 3           # leituras iguais para confirmar cores "lentas"
 CONFIRMACOES_AMARELO = 1       # amarelo confirma na 1a leitura (vira logo); use 2 se houver falso amarelo
 
 # ---- Velocidades (deg/s; negativo = frente) ---------------------------------
-VEL_AVANCO = -260              # era -180
+VEL_AVANCO = -260              # era -260
 VEL_TRANSICAO = -260           # hoje IGUAL a VEL_AVANCO (nao e mais lenta)
 VEL_SAIDA_VERMELHO = 200       # re
-VEL_ALINHAMENTO = -80
+VEL_ALINHAMENTO = -80          # era -80
 VEL_RE_AMARELO = 250           # re apos o amarelo (era 150), com rumo preso pela IMU
 
 # ---- Saida do vermelho ------------------------------------------------------

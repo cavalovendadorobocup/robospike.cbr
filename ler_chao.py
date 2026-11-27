@@ -12,13 +12,15 @@ from pybricks.parameters import Button
 from pybricks.pupdevices import ColorSensor
 from pybricks.tools import wait, StopWatch
 
-from config import PORTA_SENSOR_ESQ, PORTA_SENSOR_DIR, HUB_LADO_CIMA, HUB_LADO_FRENTE
+from config import PORTA_SENSOR_ESQ, PORTA_SENSOR_DIR, HUB_LADO_CIMA, HUB_LADO_FRENTE, LUZ_SENSOR_A_CHAO, LUZ_SENSOR_B_CHAO
 from cores import classificar_hsv
 
 hub = PrimeHub(top_side=HUB_LADO_CIMA, front_side=HUB_LADO_FRENTE)
 hub.system.set_stop_button(Button.BLUETOOTH)
 sa = ColorSensor(PORTA_SENSOR_ESQ)
 sb = ColorSensor(PORTA_SENSOR_DIR)
+sa.lights.on(LUZ_SENSOR_A_CHAO)          # a mesma luz que o robo usa na partida
+sb.lights.on(LUZ_SENSOR_B_CHAO)
 
 
 def medir(sensor):

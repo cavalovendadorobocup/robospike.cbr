@@ -85,7 +85,12 @@ class FiltroCor:
             else:
                 self.candidata = bruta
                 self.contagem = 1
-            limite = CONFIRMACOES_AMARELO if bruta == AMARELO else CONFIRMACOES_COR
+            if bruta == AMARELO:
+                limite = CONFIRMACOES_AMARELO
+            elif bruta == AZUL:
+                limite = CONFIRMACOES_AZUL
+            else:
+                limite = CONFIRMACOES_COR
             if self.contagem >= limite:
                 self.confirmada = bruta
         return self.confirmada

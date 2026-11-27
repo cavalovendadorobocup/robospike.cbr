@@ -36,6 +36,7 @@ MAX = 160                            # leituras por cor
 hub = PrimeHub()
 hub.system.set_stop_button(Button.BLUETOOTH)
 sensor = ColorSensor(Port.A)
+sensor.lights.on(70)
 dados = {}                           # cor -> (bytearray H/2, bytearray S, bytearray V, n)
 
 
@@ -56,7 +57,7 @@ def medir():
     n = 0
     cron = StopWatch()
     while cron.time() < TEMPO_MS and n < MAX:
-        c = sensor.hsv()
+        c = sensor.hsv(surface=True)
         h[n], s[n], v[n] = c.h // 2, min(c.s, 255), min(c.v, 255)
         n += 1
         wait(18)
@@ -121,17 +122,16 @@ def classificar(h, s, v, tabela):
 
 def qual_cor(h, s, v):
     """Reconhece o cubo pela leitura (sem ordem): vazio, branco, preto, marrom ou cor."""
-    if v == 0:
+    if v <= 1:
         return "VAZIO"
     if 200 <= h <= 280 and 20 <= s <= 50 and v <= 19:
         return "PRETO"                           # preto novo: azulado escuro (240, 36, 1)
-    if v <= 1:
-        return "VAZIO"
-    if (h >= 330 or h <= 30) and 21 <= s < 75 and v <= 12:
+    if (h >= 330 or h <= 30) and 21 <= s < 75 and v <= 15:
         return "MARROM"                          # (10, 24, 7) (10, 43, 1): S abaixo do vermelho
-    if s <= 20:
-        return "BRANCO"                          # pouca cor: branco (o preto novo tem S ~36)
+    if s <= 14 and v > 15:
+        return "BRANCO"                          # pouca cor + brilho: branco (nao confunde com reflexo)
     return parece(h, s, v)
+
 
 
 junta = {}                                       # cor -> [hs, ss, vs] (varias medidas)

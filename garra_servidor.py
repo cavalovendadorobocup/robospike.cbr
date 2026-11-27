@@ -16,8 +16,7 @@ from pybricks.tools import wait, StopWatch
 from garra import Garra, SENTIDO_SUBIR, VEL_ELEVADOR, SENTIDO_FECHAR, VEL_GARRA
 from garra import ABERTURA_GRAUS, FORCA_ZERAR
 from sensores import SensoresGarra
-from garra_cores import CORES, cor_frente, cor_lado, PB_POR_REFLEXAO, REFL_BRANCO_MIN, AMB_PRETO_MAX, REFL_PRETO_MIN
-
+from garra_cores import CORES, cor_frente, cor_lado, PB_POR_REFLEXAO, REFL_BRANCO_MIN, AMB_PRETO_MAX, REFL_PRETO_MIN, REFL_PRETO_MAX
 CANAL_COMANDO = 41             # (iguais ao config.py do HubDrive)
 CANAL_STATUS = 42
 ASSINATURA_RADIO = 73            # pequena: a mensagem de radio tem tamanho maximo
@@ -73,6 +72,7 @@ garra = Garra()
 sensores = SensoresGarra()
 try:
     sensor_a = ColorSensor(Port.A)
+    sensor_a.lights.on(70)
 except OSError:
     sensor_a = None
     print("!! sem sensor de cor na porta A: a cor da frente vem do F")
@@ -84,14 +84,14 @@ ultimo = [2000, "NADA", None, "NADA", None]   # E, F, hsv F, A, hsv A (para most
 
 
 def ler_lado(dist=2000):
-    hsv = sensores.cor.hsv()
+    hsv = sensores.cor.hsv(surface=True)
     return cor_lado(hsv, dist), hsv
 
 
 def ler_frente():
     if sensor_a is None:
         return ler_lado()
-    hsv = sensor_a.hsv()
+    hsv = sensor_a.hsv(surface=True)
     return cor_frente(hsv), hsv
 
 
@@ -121,28 +121,26 @@ def mediana_luz(ler):
 
 
 def preto_branco_vazio():
-    """So quando o HSV deu NADA ou PRETO (depois das leituras do HSV, separado delas):
-    reflexao (o branco reflete) e luz ambiente (o preto tapa a luz da sala)."""
+    """Usa reflexao + luz ambiente APENAS para confirmar o cubo PRETO."""
     r = mediana_luz(sensor_a.reflection)
     a = mediana_luz(sensor_a.ambient)
-    sensor_a.hsv()                              # volta para o modo das cores
+    sensor_a.hsv(surface=True)                  # volta para o modo das cores
     wait(60)
-    if r >= REFL_BRANCO_MIN:
-        cor = "BRANCO"
-    elif r >= REFL_PRETO_MIN and a <= AMB_PRETO_MAX:
+    sensor_a.hsv(surface=True)                  # descarta a 1a leitura da troca de modo
+    if REFL_PRETO_MIN <= r <= REFL_PRETO_MAX and a <= AMB_PRETO_MAX:
         cor = "PRETO"
     else:
         cor = "NADA"
-    print("  A sem cor: reflexao %d, ambiente %d -> %s" % (r, a, cor))
+    print("  A teste preto: reflexao %d, ambiente %d -> %s" % (r, a, cor))
     return cor
 
 
 def confirmar_cor():
-    """Cor do cubo na frente por MAIORIA de LEITURAS_COR leituras (uma leitura torta na
-    borda nao estraga). Sem maioria -> INCERTA. Nenhuma cor mas com brilho (tem coisa
-    na frente) -> INCERTA tambem: o robo NAO pode achar que a casa esta vazia."""
+    if LEITURAS_COR <= 0:
+        return CORES.index("INCERTA")
     votos = {}
     brilho = 0
+    tem_cor_quente = False
     for i in range(LEITURAS_COR):
         if i:
             wait(30)
@@ -150,17 +148,20 @@ def confirmar_cor():
         votos[nome] = votos.get(nome, 0) + 1
         if hsv.v > brilho:
             brilho = hsv.v
+        # Se viu qualquer indicio de vermelho/laranja/amarelo (mesmo escuro), nao e preto!
+        if hsv.v >= 1 and hsv.s >= 35 and (hsv.h <= 55 or hsv.h >= 320):
+            tem_cor_quente = True
+
     melhor = max(votos, key=lambda c: votos[c])
     if votos[melhor] * 2 <= LEITURAS_COR:
         return CORES.index("INCERTA")
-    if PB_POR_REFLEXAO and sensor_a is not None and melhor in ("NADA", "PRETO"):
+    if PB_POR_REFLEXAO and sensor_a is not None and melhor in ("NADA", "PRETO") and not tem_cor_quente:
         melhor = preto_branco_vazio()
         if melhor != "NADA":
             return CORES.index(melhor)
     if melhor == "NADA" and brilho >= V_TEM_ALGO:
         return CORES.index("INCERTA")
     return CORES.index(melhor)
-
 
 def mover_motor(motor, vel, alvo, nome):
     """Leva o motor ate o alvo sem travar o programa (publica enquanto isso)."""

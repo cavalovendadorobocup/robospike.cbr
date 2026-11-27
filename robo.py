@@ -65,6 +65,8 @@ class Robo:
 
         self.sensor_esq = ColorSensor(PORTA_SENSOR_ESQ)
         self.sensor_dir = ColorSensor(PORTA_SENSOR_DIR)
+        self.sensor_esq.lights.on(LUZ_SENSOR_A_CHAO)
+        self.sensor_dir.lights.on(LUZ_SENSOR_B_CHAO)
         # varredura da linha preta: espaco fixo (nao cresce: o hub tem pouca memoria)
         self.vp = bytearray(400)        # posicao, em passos de 2 mm
         self.va = bytearray(400)        # brilho do A
@@ -389,8 +391,15 @@ class Robo:
         if seguir_linha:
             _, va0, vb0 = self.brilho_chao()
             claro = max(va0, vb0)
-            if claro >= 30 and min(va0, vb0) >= claro * CURTO_ESCURO:   # comeca com a linha no meio
+            escuro = min(va0, vb0)
+            if claro >= 30 and escuro >= claro * CURTO_ESCURO:   # comeca com a linha no meio
                 lim = claro * CURTO_ESCURO
+            elif SEGUIR_LINHA_COMECANDO_NELA and claro >= 30 and escuro <= PRETO_V_MAX:
+                # comeca com UM sensor em cima da linha preta (o outro no branco): segue mesmo
+                # assim; o deslize ja traz a linha de volta para o meio dos dois
+                lim = claro * CURTO_ESCURO
+                print("  (reta comecou com a linha preta embaixo do %s: segue a linha)" % (
+                    "A" if va0 < vb0 else "B"))
         sinal = 1 if dist_mm > 0 else -1
         alvo_mm = abs(dist_mm)
         if abs(norm180(self.alvo - self.rumo())) > ALINHAR_ANTES_RETA_GRAUS:
