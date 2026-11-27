@@ -22,10 +22,9 @@ RE_AZUL = ("re", RE_AZUL_MM)          # viu o azul no inicio: da uma re
 GIRO_90 = ("giro", 90)
 GIRO_90_SUAVE = ("giro", 90, True)     # logo apos o amarelo: mais devagar
 ESQUADRA_AMARELO = ("esquadrar", AMARELO)  # borda verde/amarelo e paralela as lixeiras
-ESQUADRA_AZUL = ("esquadrar_azul",)       # largada: borda verde;azul -> rumo da arena certo
 ESQUADRA_VERMELHO_PARTIDA = ("esquadrar_partida", VERMELHO)  # comecou vendo o vermelho
 ESQUADRA_AMARELO_PARTIDA = ("esquadrar_partida", AMARELO)    # comecou vendo o amarelo
-AJUSTA_LIXEIRAS = ("ajustar_lixeiras",)  # fica a DIST_LIXEIRAS_MM delas, medindo com o E
+AJUSTA_LIXEIRAS = ("ajustar_lixeiras",)  # chega perto delas pelo E e alinha na borda amarelo;verde
 GIRO_180 = ("giro", 180)
 ENCERRAR = ("encerrar",)
 
@@ -78,12 +77,8 @@ class PassagemLixeiras:
         self.fora = 0
         self.dalvo = 0.0                         # correcao de rumo a aplicar (graus)
         self.n = 0
-        self.borda_ant = 0                       # ultima correcao pela borda (+1 se afastou, -1 chegou)
-        self.borda_toques = 0
-        self.borda_lado = 0
-        self.borda_rumo = 0.0
 
-    def ciclo(self, e, lado_mm, andou_mm=0.0, a=None, b=None):
+    def ciclo(self, e, lado_mm, andou_mm=0.0):
         if self.linha is None:
             self.linha = lado_mm                 # PONTO PRINCIPAL: linha do comeco
             self.linha_ini = lado_mm
@@ -96,12 +91,6 @@ class PassagemLixeiras:
             self.fora += 1
             if self.fora >= 2:
                 self._fim_da_lixeira()
-        if a is not None:
-            # segue a BORDA amarelo;verde: A (esq, lado das lixeiras) no amarelo e B no verde
-            if a == VERDE and b == VERDE:              # os dois no verde: longe -> vai para as lixeiras
-                self.linha = max(self.linha_ini - BORDA_MAX_PERTO_MM, self.linha - BORDA_PASSO_MM)
-            elif a == AMARELO and b != VERDE:          # B saiu do verde: perto demais -> se afasta
-                self.linha = min(self.linha_ini + BORDA_MAX_LONGE_MM, self.linha + BORDA_PASSO_MM)
         fora_da_linha = lado_mm - self.linha     # > 0: esta a direita da linha
         return -max(-U_MAX_LINHA_OESTE, min(U_MAX_LINHA_OESTE, K_LINHA_OESTE * fora_da_linha))
 
@@ -172,9 +161,6 @@ def _executar_passos(robo, passos):
             print("passo:", passo[0], passo[1:], "| alvo %.1f rumo %.1f" % (robo.alvo, robo.rumo()))
         if passo[0] == "giro":
             robo.girar(passo[1], len(passo) > 2 and passo[2])
-        elif passo[0] == "esquadrar_azul":
-            if ESQUADRAR_NA_LARGADA:
-                robo.esquadrar_na_borda(AZUL, VERDE)
         elif passo[0] == "esquadrar_partida":
             if ESQUADRAR_NA_PARTIDA:
                 robo.esquadrar_na_borda(passo[1], VERDE)
@@ -215,9 +201,8 @@ def executar(robo, ao_avancar=None):
             if passagem.linha is None:
                 rumo_passagem[0] = robo.alvo     # PONTO PRINCIPAL: rumo do comeco
                 print("  passagem pelas lixeiras: PONTO PRINCIPAL rumo %.1f e linha de partida" % robo.alvo)
-            a_b = robo.ler_ab() if BORDA_NA_PASSAGEM else (None, None)
             lado = passagem.ciclo(robo.dist_e() if E_NA_PASSAGEM else None, robo.lado_mm(),
-                                  robo.progresso_mm(), a_b[0], a_b[1])
+                                  robo.progresso_mm())
             if passagem.dalvo:
                 robo.alvo += passagem.dalvo      # corrige o rumo devagar (o PID leva)
                 passagem.dalvo = 0.0

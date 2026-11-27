@@ -5,7 +5,7 @@
 #   - o F le a cor e o HSV dela.
 # Na PARTIDA as lixeiras ficam em qualquer ordem: a cor de cada uma e a que o F mais leu.
 # Achando as 5, a 1a que passa e a de y = -520, e assim por diante; senao, a posicao vem
-# da distancia andada. Se nao leu as 5 cores, a coleta confere com o sensor A.
+# da distancia andada. Cor nao lida: a coleta entrega numa lixeira sem cor (uma por cor).
 # CALIBRACAO (CALIBRAR_LIXEIRAS = True): as lixeiras estao na ORDEM_CALIBRACAO; o robo
 # mede o HSV de cada uma e imprime as faixas prontas para o HSV_F do garra_cores.py.
 # As leituras ficam em espaco fixo (o hub tem pouca memoria).
@@ -57,7 +57,10 @@ def amostrar(robo, etapa, vel):
     """Chamado a cada ciclo da rota andando: guarda E/F (e o HSV do F) no trecho Oeste."""
     if not (USAR_GARRA and CONTAR_LIXEIRAS_NA_ROTA) or vel >= 0 or etapa != "BUSCANDO_OESTE":
         return
-    st = robo.radio.observe(CANAL_STATUS)
+    try:
+        st = robo.radio.observe(CANAL_STATUS)
+    except (RuntimeError, ValueError):          # pacote BLE danificado: espera o proximo
+        return
     if not (isinstance(st, tuple) and len(st) >= 9 and st[8] == ASSINATURA_RADIO):
         st = None                                # mensagem de outro robo: ignora
     if st is not None:
@@ -306,7 +309,7 @@ def contar():
             modo += ": o F nao leu a cor de todas"
         elif not no_lugar:
             modo += ": posicao duvidosa (longe de uma posicao de lixeira)"
-        modo += " -> o A confere as cores antes da coleta"
+        modo += " -> cor nao lida: vai na lixeira sem cor"
     CONHECIDAS[0] = CONFIAVEL[0]
     for cor in usadas:
         POR_COR[cor] = usadas[cor]

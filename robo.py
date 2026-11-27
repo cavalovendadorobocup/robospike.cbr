@@ -67,10 +67,6 @@ class Robo:
         self.sensor_dir = ColorSensor(PORTA_SENSOR_DIR)
         self.sensor_esq.lights.on(LUZ_SENSOR_A_CHAO)
         self.sensor_dir.lights.on(LUZ_SENSOR_B_CHAO)
-        # varredura da linha preta: espaco fixo (nao cresce: o hub tem pouca memoria)
-        self.vp = bytearray(400)        # posicao, em passos de 2 mm
-        self.va = bytearray(400)        # brilho do A
-        self.vb = bytearray(400)        # brilho do B
         self.m_tras_dir = Motor(PORTA_TRAS_DIR, DIRECAO_TRAS_DIR)
         self.m_diant_esq = Motor(PORTA_DIANT_ESQ, DIRECAO_DIANT_ESQ)
         self.m_diant_dir = Motor(PORTA_DIANT_DIR, DIRECAO_DIANT_DIR)
@@ -79,8 +75,6 @@ class Robo:
         self.lado_dir = (self.m_diant_dir, self.m_tras_dir)   # E, C
         self.todos = (self.m_diant_esq, self.m_tras_esq, self.m_diant_dir, self.m_tras_dir)
 
-        self.linha_toques = {}           # toques da linha preta (calibra o rumo)
-        self.linha_medida = None
         self.alvo = 0                  # rumo-alvo (positivo = direita)
         self.pid = Pid(self)           # PID das retas da rota
         self.cron_dbg = StopWatch()
@@ -228,7 +222,6 @@ class Robo:
     def girar(self, graus, suave=False):
         """graus > 0: direita; < 0: esquerda. Pela IMU, termina com alinhamento fino.
         O alvo vira o angulo pretendido (nao a leitura)."""
-        self.linha_toques = {}
         self.freiar()
         sentido = 1 if graus > 0 else -1
         rapido = GIRO_NORMAL_AMARELO if suave else GIRO_NORMAL
@@ -378,13 +371,7 @@ class Robo:
         """Anda dist_mm (> 0 frente, < 0 re) mantendo o rumo. Alinha antes; se sair
         mais de REALINHAR_GRAUS no caminho, para e realinha. seguir_linha: na rua, se a
         linha preta encosta num sensor de baixo, desliza de leve (sem girar) para o
-        lado dela, ate ela voltar para o meio dos dois.
-        Calibra o rumo pela linha: guarda (andou, posicao de lado) a cada vez que a linha
-        COMECA a encostar num sensor. Entre dois toques no MESMO sensor a linha esta no mesmo
-        lugar do robo: o deslize entre eles / o que andou = rumo torto. Junta de uma reta
-        para a outra (ate um giro ou andar de lado). Com base >= LINHA_CALIB_MIN_MM, devolve
-        em linha_medida (andou, deslizou) mm."""
-        self.linha_medida = None
+        lado dela, ate ela voltar para o meio dos dois."""
         if abs(dist_mm) < 1:
             return
         lim = None
@@ -398,7 +385,7 @@ class Robo:
                 # comeca com UM sensor em cima da linha preta (o outro no branco): segue mesmo
                 # assim; o deslize ja traz a linha de volta para o meio dos dois
                 lim = claro * CURTO_ESCURO
-                print("  (reta comecou com a linha preta embaixo do %s: segue a linha)" % (
+                print("  (linha no %s)" % (
                     "A" if va0 < vb0 else "B"))
         sinal = 1 if dist_mm > 0 else -1
         alvo_mm = abs(dist_mm)
@@ -410,7 +397,6 @@ class Robo:
         cron = StopWatch()
         realinhou = 0
         no_cruzamento = 0                        # leituras seguidas com os dois no preto
-        u_ant = 0
         while True:
             cor, va, vb = self.brilho_chao()
             if ao_cruzar is not None:
@@ -453,36 +439,16 @@ class Robo:
                     u = -U_LINHA
                 elif vb < lim and va >= lim:     # encostou no B (direita)
                     u = U_LINHA
-            if u and not u_ant:                  # a linha comecou a encostar num sensor
-                p, l = self.progresso_mm(), self.lado_mm()
-                t = self.linha_toques.get(u)
-                if t is None:
-                    self.linha_toques[u] = [p, l, p, l]
-                else:
-                    t[2], t[3] = p, l
-            u_ant = u
             if u:
                 self.rodar_com_lado(vel - c, vel + c, u)
             else:
                 self.rodar(vel - c, vel + c)
             wait(CICLO_MOVIMENTO_MS)
         self.freiar()
-        melhor = None
-        for t in self.linha_toques.values():
-            if melhor is None or abs(t[2] - t[0]) > abs(melhor[2] - melhor[0]):
-                melhor = t
-        if melhor is not None and abs(melhor[2] - melhor[0]) >= LINHA_CALIB_MIN_MM:
-            self.linha_medida = (melhor[2] - melhor[0], melhor[3] - melhor[1])
-            self.linha_toques = {}
-
-    def esquecer_linha(self):
-        """Andou de lado ou girou: os toques guardados na linha nao valem mais."""
-        self.linha_toques = {}
 
     def lateral(self, dist_mm, vel=VEL_LATERAL):
         """Desliza dist_mm (> 0 para a DIREITA do robo, < 0 esquerda) mantendo o rumo.
         Andar de lado gira um pouco o robo: no fim, para e realinha."""
-        self.linha_toques = {}
         if abs(dist_mm) < 1:
             return
         v = vel * (1 if dist_mm > 0 else -1) * SINAL_LATERAL
@@ -511,7 +477,10 @@ class Robo:
         """Distancia do sensor E (lateral esquerda, no HubGripper), ou None."""
         if not USAR_GARRA:
             return None
-        st = self.radio.observe(CANAL_STATUS)
+        try:
+            st = self.radio.observe(CANAL_STATUS)
+        except (RuntimeError, ValueError):      # pacote BLE danificado: espera o proximo
+            return None
         ok = isinstance(st, tuple) and len(st) >= 9 and st[8] == ASSINATURA_RADIO
         return st[2] if ok else None
 
@@ -647,7 +616,6 @@ class Robo:
     def lateral_ate_borda(self, sentido, cond, max_mm, vel):
         """Desliza devagar (sentido 1 = direita, -1 = esquerda) ate cond(a, b) dar certo
         2 leituras seguidas ou andar max_mm. Devolve (achou, mm andados)."""
-        self.linha_toques = {}
         v = vel * sentido * SINAL_LATERAL
         self.alinhar_fino(parar_no_vermelho=False)
         pid = Pid(self, KP_LATERAL, CORRECAO_MAX_LATERAL)
@@ -680,16 +648,17 @@ class Robo:
             return a == AMARELO and b == VERDE
         a, b = self.ler_ab()
         if na_borda(a, b):
-            print("  borda amarelo;verde: ja esta nela (A amarelo, B verde)")
+            print("  borda: ja nela")
             return True
-        if a == VERDE and b == VERDE:            # longe: vai para as lixeiras (pouco: nao bate)
+        if b == VERDE:                           # B no verde e A ainda nao no amarelo: longe ->
+                                                 # vai para as lixeiras (pouco: nao bate)
             achou, andou = self.lateral_ate_borda(-1, na_borda, BORDA_PERTO_MAX_MM, VEL_BORDAS)
-            lado = "para as lixeiras"
+            lado = "dentro"
         else:                                    # B fora do verde: perto demais, se afasta
             achou, andou = self.lateral_ate_borda(1, na_borda, BORDA_LONGE_MAX_MM, VEL_BORDAS)
-            lado = "para fora"
-        print("  borda amarelo;verde: deslizou %d mm %s%s" % (
-            andou, lado, "" if achou else " (!! nao achou a borda: segue daqui)"))
+            lado = "fora"
+        print("  borda: %d mm %s%s" % (
+            andou, lado, "" if achou else " (!! nao achou)"))
         self.alinhar_fino(parar_no_vermelho=False)
         return achou
 
@@ -722,14 +691,13 @@ class Robo:
         wait(ASSENTAR_MS)
         andou = abs(self.lado_mm() - ini)
         self.alinhar_fino(parar_no_vermelho=False)   # andar de lado gira um pouco: sai RETO daqui
-        self.linha_toques = {}
         return achou, andou
 
     def ajustar_lixeiras_e(self):
-        """Depois do giro no amarelo (lixeiras a ESQUERDA), PARADO: mede o E estavel e
-        desliza de uma vez ate DIST_LIXEIRAS_MM. O E nao mede menos de ~40 mm: se o alvo
-        for mais perto que E_CONFIAVEL_MM, mede onde o E e confiavel e faz o ULTIMO
-        deslize sem conferir. Depois a passagem e reta pelo rumo (o E nao mexe mais)."""
+        """Depois do giro no amarelo (lixeiras a ESQUERDA), PARADO: mede o E estavel.
+        Longe (> E_ANTES_ULTIMO_MM + 6): desliza ate perto de E_ANTES_ULTIMO_MM e mede de
+        novo. Perto: chega devagar, sem parar, ate o E marcar E_PARAR_MM e desliza mais
+        CHEGAR_MAIS_MM (o E nao mede menos de ~40). Perto demais para medir: se afasta."""
         self.freiar()
         wait(ASSENTAR_MS)
         for _ in range(AJUSTE_E_TENTATIVAS):
@@ -737,7 +705,7 @@ class Robo:
             if e is None or e > 150:
                 print("  (ajuste das lixeiras: o E nao ve lixeira firme do lado: nao mexe)")
                 return False
-            if DIST_LIXEIRAS_MM < E_CONFIAVEL_MM and E_PARAR_MM < e <= E_ANTES_ULTIMO_MM + 6:
+            if E_PARAR_MM < e <= E_ANTES_ULTIMO_MM + 6:
                 # chega DEVAGAR, deslizando sem parar, ate o E marcar E_PARAR_MM (o mais perto
                 # que ele mede): a distancia e MEDIDA (deslize curto sem conferir nao anda)
                 # max e - 10 (era e - 25: com E = 53 parou em 29 mm sem o E marcar 41 = ficou longe)
@@ -750,19 +718,9 @@ class Robo:
                     e, AFASTA_E_MM))
                 self.lateral(AFASTA_E_MM, VEL_AJUSTE_LATERAL)
                 continue
-            falta = e - DIST_LIXEIRAS_MM         # > 0: longe -> desliza para a esquerda
-            if DIST_LIXEIRAS_MM < E_CONFIAVEL_MM and abs(e - E_ANTES_ULTIMO_MM) <= 6:
-                print("  ajuste das lixeiras: E = %d mm -> ultimo deslize de %d mm (fica a ~%d)" % (
-                    e, falta, DIST_LIXEIRAS_MM))
-                self.lateral(-falta, VEL_AJUSTE_LATERAL)
-                return True
-            if abs(falta) <= 3:
-                print("  ajuste das lixeiras: E = %d mm (alvo %d): ok" % (e, DIST_LIXEIRAS_MM))
-                return True
-            if DIST_LIXEIRAS_MM < E_CONFIAVEL_MM:   # para primeiro a E_ANTES_ULTIMO_MM (o E mede bem)
-                falta = e - E_ANTES_ULTIMO_MM      # e dali o ultimo deslize tem sempre o mesmo tamanho
-            falta = max(-AJUSTE_E_MAX_MM, min(AJUSTE_E_MAX_MM, falta))
+            # longe: vai ate E_ANTES_ULTIMO_MM (o E mede bem) e mede de novo
+            falta = min(AJUSTE_E_MAX_MM, e - E_ANTES_ULTIMO_MM)
             print("  ajuste das lixeiras: E = %d mm -> desliza %d mm" % (e, -falta))
             self.lateral(-falta, VEL_AJUSTE_LATERAL)
-        print("  !! ajuste das lixeiras: nao chegou em %d mm: segue assim" % DIST_LIXEIRAS_MM)
+        print("  !! ajuste das lixeiras: nao chegou perto: segue assim")
         return False

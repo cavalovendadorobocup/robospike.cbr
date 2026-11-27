@@ -1,17 +1,18 @@
 # coleta.py -- coleta dos cubos na cidade, depois da rota do Ecoponto.
 #
 # Para cada rua (comecando pela rua entre o vermelho e o X4):
-#   1. IDA: esquadra na linha azul (corrige o giroscopio) e anda RETO pela rua.
-#      Antes de cada casa: para na linha e se CENTRALIZA (parado) na linha preta,
-#      chega perto, alinha, o sensor A (frente) le a cor.
-#      - garra vazia: pega o cubo, sobe e SEGUE procurando outro;
-#      - ja com 1 cubo: EMPILHA em cima do novo, pega os 2 e vai entregar.
+#   1. IDA: esquadra na linha azul (1a vez: PRIMEIRO PONTO do rumo; depois so a posicao e
+#      metade da deriva) e anda RETO pela rua, com A e B segurando a linha preta no meio.
+#      Antes de cada casa o sensor A (frente) le a cor:
+#      - cubo: pega, anda AVANCO_DEPOIS_PEGAR_MM, gira 180 e vai entregar (PEGAR_DOIS =
+#        True: segue procurando outro e empilha);
 #      Branco/sem lixeira/incerto: sinaliza e nao mexe (a rua fica bloqueada).
 #      Vai ate X_LIMITE (antes do Y1), parando antes da 1a casa que nao visita.
 #   2. VOLTA: gira 180 (sensores E/F da lateral apontam para as transversais) e
 #      para em cada transversal; se o E ve cubo:
 #      - garra vazia: gira 90 e pega (cubo de transversal nao e empilhado);
-#      - garra com cubo: ANOTA onde ele esta e segue para as lixeiras.
+#      - garra com cubo: ANOTA onde ele esta e segue para as lixeiras;
+#      - BRANCO na transversal do lado ou do outro lado da rua: ABANDONA (nao arrisca bater).
 #   3. Com cubo no fim da rua: entrega (tudo e entregue antes de voltar para a
 #      cidade). Depois volta na rua so para buscar os anotados, um por viagem.
 #      No verde, anda de lado ate a proxima rua. Faz as 5 ruas, ate o outro vermelho.
@@ -90,8 +91,6 @@ def mover(robo, pose, x, y):
                 print("  (linha azul: corrige %+.0f mm)" % (-erro))
                 return -erro
         robo.reta(frente, None, SEGUIR_LINHA_NA_RUA and na_rua, guia, cor_guia)
-        if na_rua and pose.d in (LESTE, OESTE):
-            calibrar_pela_linha(robo)
     elif abs(direita) > 0.5:
         garra.segura(robo)
         if pose.d in (0, 2) and pose.x <= X_GIRO + 1 and abs(dy) > LATERAL_MAX_MM:
@@ -126,28 +125,6 @@ def _de_lado_pelo_verde(robo, pose, y):
 
 _RUMO_LESTE = [None]      # rumo (IMU) do Leste da ARENA: os giros miram nele + 90 x d
 _PRIMEIRO_PONTO = [False]  # o rumo da arena ja foi fixado no 1o esquadro da linha azul
-
-
-def calibrar_pela_linha(robo):
-    """Depois de uma reta seguindo a linha preta da rua (a linha e reta, no Leste exato da
-    arena): se o robo precisou deslizar D mm para um lado em A mm andados, o rumo dele esta
-    torto D/A rad. Corrige o rumo da arena (e o alvo) com parte disso. Base de 40-60 cm:
-    muito mais preciso que o esquadro (A e B a 3,5 cm)."""
-    m = robo.linha_medida
-    if RUMO_PELO_PRIMEIRO_PONTO or not CALIBRAR_PELA_LINHA or m is None or _RUMO_LESTE[0] is None:
-        return
-    andou, lado = m
-    if abs(andou) < LINHA_CALIB_MIN_MM:
-        return
-    torto = 57.3 * lado / andou              # graus; > 0: precisa virar para a direita
-    if abs(torto) > LINHA_CALIB_MAX_GRAUS:
-        print("  (linha preta: %+.1f graus e demais, nao corrige)" % torto)
-        return
-    corr = LINHA_CALIB_FILTRO * torto
-    _RUMO_LESTE[0] += corr
-    robo.alvo += corr
-    print("  linha preta: deslizou %+.0f mm em %d mm -> rumo torto %+.1f graus, corrige %+.1f" % (
-        lado, abs(andou), torto, corr))
 
 
 def girar_para(robo, pose, d):
@@ -264,26 +241,21 @@ def esquadrar_na_azul(robo, pose):
     if len(rumos) == 2 and abs(norm180(rumos[1] - rumos[0])) > 3:
         print("  (esquadro: as duas passadas deram %.1f e %.1f graus: vale a 2a)" % (
             norm180(rumos[0] - alvo_antes), corr))
-    robo.alvo = rumos[-1]                    # o reto da RUA, medido na linha azul
-    if RUMO_PELO_PRIMEIRO_PONTO:
-        # PRIMEIRO PONTO: o 1o esquadro confiavel na linha azul fixa o rumo da arena; dali
-        # em diante TODO esquadro so acerta a POSICAO e o robo anda reto por esse rumo
-        duplo = len(rumos) == 2 and abs(norm180(rumos[1] - rumos[0])) <= ESQUADRO_PASSADAS_IGUAIS
-        if not _PRIMEIRO_PONTO[0] and duplo and abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS:
-            _PRIMEIRO_PONTO[0] = True
-            _RUMO_LESTE[0] = rumos[-1]
-            print("  PRIMEIRO PONTO: rumo da arena fixado na linha azul (%+.1f graus)" % corr)
-        else:
-            robo.alvo = alvo_antes           # rumo do primeiro ponto (o esquadro so acertou o x)
-        robo.alinhar_fino(25, parar_no_vermelho=False)
-    elif not ESQUADRO_CORRIGE_RUMO:
-        # A e B ficam a ~3,5 cm: um esquadro so erra ~2 graus. Ele acerta a POSICAO (x da
-        # linha azul) e corrige a DERIVA do giroscopio so aos poucos (uma parte de cada vez)
-        f = ESQUADRO_DERIVA_FILTRO if abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS else 0.0
+    # PRIMEIRO PONTO: o 1o esquadro confiavel na linha azul fixa o rumo da arena; os outros
+    # acertam a POSICAO e corrigem so METADE da deriva do giroscopio (se forem confiaveis)
+    duplo = len(rumos) == 2 and abs(norm180(rumos[1] - rumos[0])) <= ESQUADRO_PASSADAS_IGUAIS
+    confiavel = duplo and abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS
+    if not _PRIMEIRO_PONTO[0] and confiavel:
+        _PRIMEIRO_PONTO[0] = True
+        _RUMO_LESTE[0] = rumos[-1]
+        robo.alvo = rumos[-1]
+        print("  PRIMEIRO PONTO (%+.1f)" % corr)
+    else:
+        f = ESQUADRO_DERIVA_FILTRO if confiavel else 0.0
         if _RUMO_LESTE[0] is not None:
             _RUMO_LESTE[0] += f * corr
         robo.alvo = alvo_antes + f * corr
-        robo.alinhar_fino(25, parar_no_vermelho=False)
+    robo.alinhar_fino(25, parar_no_vermelho=False)
     falta = DESVIO_ESQUERDA_MM - pose.desvio
     if abs(falta) >= 1:
         robo.lateral(-falta)
@@ -416,9 +388,12 @@ def coletar(robo):
         tempos.append((nome, cron.time()))
         return r
 
+    chutes = {}               # cor -> lixeira sem cor escolhida para ela (uma cor por lixeira)
+
     def lixeira_da_cor(cor, y_ref):
-        """y da lixeira da cor, contada pelo F na rota. Se essa cor nao foi lida e
-        sobrou UMA lixeira sem cor, e ela (a provavel). Senao None: nao arrisca
+        """y da lixeira da cor, contada pelo F na rota. Cor nao lida: uma lixeira SEM cor
+        (a provavel, senao a mais perto), e a mesma para essa cor ate o fim; duas cores
+        nunca vao na mesma lixeira chutada. Nenhuma sobrando: None (solta no verde).
         (o A nao serve para procurar: com o cubo na garra ele le o proprio cubo)."""
         slot = lixeiras.POR_COR.get(cor)
         if slot is not None:
@@ -427,20 +402,25 @@ def coletar(robo):
         if SINALIZAR_SEM_LIXEIRA and lixeiras.CONHECIDAS[0]:
             print("  !! nao ha lixeira %s nesta partida" % cor)
             return None
-        sem = lixeiras.sem_cor(y_ref)
+        if cor in chutes:
+            print("  lixeira %s (chute) em y=%d" % (cor, chutes[cor]))
+            return chutes[cor]
+        outras = list(chutes.values())
+        sem = [s for s in lixeiras.sem_cor(y_ref) if s not in outras]
         if lixeiras.PROVAVEL.get(cor) in sem:
-            print("  lixeira %s provavel em y=%d" % (cor, lixeiras.PROVAVEL[cor]))
-            return lixeiras.PROVAVEL[cor]
-        if sem:                                  # lixeira vista sem cor lida: a mais perto
-            print("  lixeira %s nao lida: vai na sem cor mais perto, y=%d" % (cor, sem[0]))
-            return sem[0]
-        usadas = [lixeiras.POR_COR[c] for c in lixeiras.POR_COR]
-        livres = sorted([s for s in SLOTS_Y if s not in usadas], key=lambda s: abs(s - y_ref))
-        if livres:                               # a lixeira que a passagem nao viu
-            print("  lixeira %s nao vista na rota: vai na posicao livre mais perto, y=%d" % (cor, livres[0]))
-            return livres[0]
-        print("  !! todas as lixeiras ja tem outra cor: solta o %s no verde" % cor)
-        return None
+            slot = lixeiras.PROVAVEL[cor]
+        elif sem:                                # lixeira vista sem cor lida: a mais perto
+            slot = sem[0]
+        else:                                    # a lixeira que a passagem nao viu
+            usadas = [lixeiras.POR_COR[c] for c in lixeiras.POR_COR] + outras
+            livres = sorted([s for s in SLOTS_Y if s not in usadas], key=lambda s: abs(s - y_ref))
+            if not livres:
+                print("  !! todas as lixeiras ja tem outra cor: solta o %s no verde" % cor)
+                return None
+            slot = livres[0]
+        chutes[cor] = slot
+        print("  lixeira %s nao lida: vai na sem cor y=%d" % (cor, slot))
+        return slot
 
     soltos = {}               # lixeira (y) -> quantos cubos ja foram soltos nela
 
@@ -602,8 +582,6 @@ def coletar(robo):
         entregar()                               # (nao acontece: um cubo por viagem)
         return pegar_ou_empilhar(casa, cor)
 
-    alinhou = [True]          # resultado da ultima centralizacao antes de uma casa
-
     def ida(rua):
         """Anda RETO pela rua parando antes de cada casa. Devolve o x da casa que
         bloqueou a rua, ou None."""
@@ -616,16 +594,12 @@ def coletar(robo):
             if cx > X_LIMITE or x_pegar < pose.x:
                 continue
             garra.segura(robo)
-            alinhou[0] = True
             passo("vai ate a casa (%d, %d)" % (cx, rua), mover, robo, pose, x_pegar, rua)
             casa = (cx, rua)
             cor = ler_cubo(robo, pose, casa)
             d = decidir(casa, cor, "sensor A")
             if d == "vazia":
                 continue
-            if d == "pegar" and ALINHAR_NA_PRETA and not alinhou[0]:
-                print("  !! nao achou a linha antes desta casa: nao pega (nao sobe no cubo)")
-                return cx
             if d == "fica" or not pegar_ou_empilhar(casa, cor):
                 return cx                                # o cubo continua na rua
         fim = fim_da_rua(rua)
@@ -716,11 +690,22 @@ def coletar(robo):
         if prox is None:
             return
         y_casa = (rua + prox) // 2
+        lidas = {}                                   # vx -> (dist, cor) do E/F
+
+        def branco_em(vx2):
+            """Tem um cubo BRANCO conhecido na transversal vx2 desta linha?"""
+            r = lidas.get(vx2)
+            if r is not None and r[0] <= DIST_CUBO_LATERAL_MM and r[1] == "BRANCO":
+                return True
+            return any(c[1] == (vx2, y_casa) and c[2] == "BRANCO" for c in est["cubos"])
+
         for vx in TRANSVERSAIS_X:
             if nome_casa(vx, y_casa) == "?":         # transversal do adversario: nao olha
                 continue
             x_ler = vx + SENSOR_LATERAL_X_MM
-            if x_ler > pose.x:
+            if vx in lidas:                          # ja lida antes (olhando a do lado)
+                passo("vai x=%d (lida)" % vx, mover, robo, pose, x_ler, rua)
+            elif x_ler > pose.x:
                 # transversal que ficou para tras (D3/E3: a rua termina em x=-255 por causa
                 # da casa do adversario em x=0): volta de RE ate ela (a garra fica longe do x=0)
                 if x_ler - pose.x > RE_TRANSVERSAL_MAX_MM:
@@ -729,7 +714,24 @@ def coletar(robo):
             else:
                 passo("olha a transversal x=%d" % vx, mover, robo, pose, x_ler, rua)
             casa = (vx, y_casa)
-            dist, cor = garra.ler_lado(robo, casa)
+            if vx in lidas:
+                dist, cor = lidas[vx]
+            else:
+                dist, cor = garra.ler_lado(robo, casa)
+                lidas[vx] = (dist, cor)
+            if dist <= DIST_CUBO_LATERAL_MM and cor != "BRANCO" and NAO_PEGAR_COM_BRANCO_AO_LADO:
+                # antes de pegar: olha tambem a transversal do lado (a seguinte, a Oeste)
+                viz = vx - 300
+                if viz in TRANSVERSAIS_X and viz not in lidas and nome_casa(viz, y_casa) != "?":
+                    passo("olha x=%d (branco?)" % viz, mover, robo, pose,
+                          viz + SENSOR_LATERAL_X_MM, rua)
+                    lidas[viz] = garra.ler_lado(robo, (viz, y_casa))
+                    passo("volta a transversal x=%d" % vx, mover, robo, pose, x_ler, rua)
+                if branco_em(vx - 300) or branco_em(vx + 300):
+                    print("  %s: BRANCO ao lado: ABANDONA" % (
+                        nome_casa(vx, y_casa)))
+                    est["cubos"].append((nome_casa(vx, y_casa), casa, "ABANDONADO"))
+                    continue
             if dist > DIST_CUBO_LATERAL_MM:
                 print("  transversal %s vazia (E=%d mm)" % (nome_casa(vx, y_casa), dist))
                 continue
@@ -748,6 +750,35 @@ def coletar(robo):
                 anotados.append((vx, y_casa, cor))
                 continue
             pegar_na_transversal(vx, rua, y_casa, cor)
+
+    def buscar_anotados(rua, anotados, bloqueio):
+        """Depois de entregar: volta na rua e pega cada cubo de transversal ANOTADO (visto
+        pelo E com a garra cheia), um por viagem: entra pela linha azul, vai ate a
+        transversal, pega e entrega."""
+        fim = fim_da_rua(rua)
+        for vx, y_casa, cor in anotados:
+            nome = nome_casa(vx, y_casa)
+            if bloqueio is not None and vx + ALCANCE_FRENTE_MM + FOLGA_CUBO_MM + 25 > bloqueio:
+                print("  %s: bloqueado em x=%d" % (nome, bloqueio))
+                continue
+            print("")
+            print("== BUSCA %s (%d, %d)" % (nome, vx, y_casa))
+            if rua in RUAS_COLETA and MEDIR_TODA_RUA:
+                ir_para_rua(rua)
+            else:
+                passo("de lado ate y=%d" % rua, mover, robo, pose, X_LATERAL, rua)
+            passo("re ate o ponto de giro", mover, robo, pose, X_GIRO, rua)
+            passo("vira para a cidade", girar_para, robo, pose, LESTE)
+            passo("esquadra na linha azul", esquadrar_na_azul, robo, pose)
+            if vx > fim:
+                # D3/E3: de frente a garra chegaria na casa do adversario em x=0 -> vai ate o
+                # fim da rua, vira para o Ecoponto e volta de re ate a transversal
+                passo("vai ate o fim da rua x=%d" % fim, mover, robo, pose, fim, rua)
+                passo("vira para o Ecoponto", girar_para, robo, pose, OESTE)
+            passo("vai ate a transversal x=%d" % vx, mover, robo, pose, vx, rua)
+            pegar_na_transversal(vx, rua, y_casa, cor, anotado=True)
+            if garra.GARRA["cubos"]:
+                entregar(voltar=False)
 
     if USAR_GARRA:
         cron = StopWatch()
@@ -783,14 +814,13 @@ def coletar(robo):
                               "VERMELHO", "VERDE")
         if esquadrou:
             corr = robo.esquadro_corr
-            if RUMO_PELO_PRIMEIRO_PONTO or not ESQUADRO_CORRIGE_RUMO:
-                f = ESQUADRO_DERIVA_FILTRO if abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS else 0.0
-                if RUMO_PELO_PRIMEIRO_PONTO:
-                    f = 0.0                                  # so a posicao: o rumo e o do primeiro ponto
-                if _RUMO_LESTE[0] is not None:
-                    _RUMO_LESTE[0] += f * corr               # deriva do giroscopio, aos poucos
-                robo.alvo = robo.alvo - corr + f * corr
-                robo.alinhar_fino(25, parar_no_vermelho=False)
+            f = ESQUADRO_DERIVA_FILTRO if abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS else 0.0
+            if not robo.esquadro_duplo:
+                f = 0.0                                      # esquadro nao confiavel: so a posicao
+            if _RUMO_LESTE[0] is not None:
+                _RUMO_LESTE[0] += f * corr                   # deriva do giroscopio, aos poucos
+            robo.alvo = robo.alvo - corr + f * corr
+            robo.alinhar_fino(25, parar_no_vermelho=False)
             devagar = min(re, RE_DEVAGAR_VERMELHO_MM)
             passo("re devagar saindo do vermelho", robo.re_livre, devagar)
             if re - devagar > 1:
@@ -829,6 +859,8 @@ def coletar(robo):
             if garra.GARRA["cubos"]:
                 print("  fim da rua com cubo na garra: entrega")
                 entregar(voltar=False)
+            if anotados and BUSCAR_ANOTADOS:
+                buscar_anotados(rua, anotados, bloqueio)
             if prox is not None and MEDIR_TODA_RUA:
                 ir_para_rua(prox)
             else:

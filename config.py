@@ -76,22 +76,16 @@ TIMEOUT_ETAPA_MS = 30000       # 0 = sem limite
 SEM_ACAO_SEGUE_EM_FRENTE = True  # cor desconhecida no chao: segue em frente (nao para)
 RE_AZUL_MM = 50                # viu o azul no inicio: re de 5 cm antes de girar para Leste
 # Distancia das lixeiras no trecho Oeste, medida pelo E (nao depende de onde o robo comecou):
-# depois do giro no amarelo, se afasta ate o E medir E_REF_MM e volta ate DIST_LIXEIRAS_MM.
+# depois do giro no amarelo, chega devagar ate o E marcar E_PARAR_MM e desliza mais CHEGAR_MAIS_MM.
 E_PARAR_MM = 41               # chega devagar ate o E marcar isto (o E nao mede menos de ~40)
 CHEGAR_MAIS_MM = 13            # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
-                               # -> 13 (~0,7 cm: o F calibrado 27/11 pede V 21..38, mais perto)
-                               # 27/11: com 20 passou COLADO nas caixas -> 5 (~1,5 cm) -> 7 (~1,3 cm)
-                               # -> 10 (~1 cm: o F lia V 1 nas lixeiras verde/azul, longe demais)
-                               # mais: maior = mais perto das caixas
+                               # maior = mais perto das caixas. 27/11: 20 passou COLADO -> 5 (~1,5 cm)
+                               # -> 7 (~1,3 cm) -> 10 (~1 cm) -> 13 (~0,7 cm: o F so le bem perto)
 VEL_CHEGAR_E = 100            # deg/s de lado nessa chegada (devagar, mas andando sem parar)
-E_ANTES_ULTIMO_MM = 60         # para aqui (o E mede bem) e dali faz o ultimo deslize sem conferir:
-                               # 60 - 37 = 23 mm, o mesmo tamanho que antes deixava colado vindo de 45
-DIST_LIXEIRAS_MM = 17         # ~1,5 cm (em "leitura do E"): mede a ~4 cm e chega o resto sem conferir
-                               # (o E nao mede menos de ~40: abaixo de 44 nao da para conferir)
-ESQUADRAR_NO_AMARELO = True     # antes de girar para as lixeiras: esquadra na borda verde/amarelo
-                               # (27/11: ligado; sem o esquadro do azul na largada o rumo da
-                               # passagem era o de quando puseram o robo -> andava torto)
-                               # (paralela a elas) -> passa reto, paralelo, sem bater
+E_ANTES_ULTIMO_MM = 60         # longe (E > 66): desliza ate aqui (o E mede bem) e mede de novo
+ESQUADRAR_NO_AMARELO = True    # antes de girar para as lixeiras: esquadra na borda verde/amarelo
+                               # (paralela a elas) -> passa reto, paralelo, sem bater. 27/11: ligado;
+                               # sem o esquadro do azul na largada a passagem andava torta
 # Passagem pelas lixeiras: segura o RUMO (IMU, da largada) e a LINHA: guarda a posicao
 # de lado no inicio da passagem (ponto inicial) e corrige qualquer deriva de lado.
 MANTER_LINHA_OESTE = True
@@ -99,24 +93,12 @@ MANTER_LINHA_OESTE = True
 # O E nao mede menos de ~40 mm: o alvo tem de ser mensuravel (44 = o mais perto).
 E_NA_PASSAGEM = True           # o E corrige o rumo se o robo se afastar das lixeiras
                                # (27/11: com False andou torto e saiu do percurso depois da 2a)
-# Borda amarelo;verde embaixo do robo na passagem (paralela as lixeiras): A no amarelo e
-# B no verde = distancia certa; B no amarelo = perto demais das caixas -> se afasta.
-# Medidas de 24/11 (robo ENCOSTADO na lixeira): sensor A a 12,5 cm da face da lixeira e B a
-# 15,5 cm; a borda amarelo;verde fica a 12 cm. Ou seja: mesmo encostado, os dois sensores de
-# baixo ficam no VERDE -> a borda NAO serve para a distancia das lixeiras nesta montagem.
 FIM_PASSAGEM_TOL_MM = 3        # fim da passagem: mais fora que isso da linha do comeco -> volta
 # 27/11 (pedido): antes da passagem, PARADO, se alinha na borda amarelo;verde (A no amarelo,
 # B no verde); essa posicao e o PONTO PRINCIPAL e o robo passa RETO por ela ate o vermelho.
 ALINHAR_BORDA_LIXEIRAS = True
 BORDA_PERTO_MAX_MM = 25        # os dois no verde: desliza no maximo isso para as lixeiras
 BORDA_LONGE_MAX_MM = 40        # B fora do verde: desliza no maximo isso para fora
-BORDA_NA_PASSAGEM = False      # (True = corrige pela borda DURANTE a passagem: afastou na ultima)
-                               # 27/11: segue a borda amarelo;verde (A no amarelo, B no verde).
-                               # Os dois no verde: chega mais perto; B fora do verde: se afasta
-BORDA_PASSO_MM = 0.5           # quanto a linha anda por ciclo (25 ms) corrigindo pela borda
-BORDA_MAX_PERTO_MM = 0         # no maximo isso mais perto das lixeiras que o ponto inicial
-                               # (com 10 bateu na ultima lixeira: so pode se AFASTAR pela borda)
-BORDA_MAX_LONGE_MM = 30        # no maximo isso mais longe
 ALVO_E_PASSAGEM = 22            # 1,5 cm: o E marca o minimo (40) e nao mexe; so puxa de volta
                                # se o robo se afastar a ponto do E voltar a medir
 E_NA_LIXEIRA_MM = 80           # E ate isto = esta ao lado de uma lixeira
@@ -157,7 +139,6 @@ TOL_CRUZAMENTO_MM = 60         # so corrige se o cruzamento estiver perto do esp
 # Distancia ESTRITA: deslize forte e, se sair da faixa, quase para de andar para frente
 # ate voltar (assim nao encosta nem se afasta das lixeiras).
 VEL_PASSAGEM_LIXEIRAS = -220   # deg/s na passagem pelas lixeiras (era -340: mais tempo para o E corrigir)
-E_REF_MM = 50                  # o E nao mede menos que ~40 mm: mede aqui, onde e confiavel
 # Ajuste da distancia UMA VEZ, parado, antes de passar pelas lixeiras: so com o E
 # estavel (varias leituras iguais), num so deslize, e depois nao mexe mais.
 E_ESTAVEL_LEITURAS = 5        # leituras seguidas...
@@ -241,14 +222,15 @@ Y_VERMELHO_OESTE = 730
 # =============================================================================
 # COLETA
 # =============================================================================
-PEGAR_DOIS = True            # True: pega 1, procura outro e empilha (2 por viagem)
+PEGAR_DOIS = False             # True: pega 1, procura outro e empilha (2 por viagem)
+                               # (27/11: False -- com o cubo na garra seguia e acertava o seguinte)
 RECUO_DESCER_MM = 25           # depois de ler a cor: recua isso, desce a garra aberta e volta
                                # (nunca desce a garra em cima do cubo)
 RECUO_PEGAR_MM = 20            # le a cor e desce a garra com o cubo 20 mm mais longe
 GIRAR_EM_CIMA_DA_CASA = False  # pegou na rua: anda ate o centro ficar em cima da casa e so entao gira
 AJUSTE_GIRO_CASA_MM = 0        # + = gira mais a frente da casa, - = mais atras
 AVANCO_DEPOIS_PEGAR_MAX_MM = 220  # nunca anda mais que isso (nao chega no cubo da proxima casa)
-AVANCO_DEPOIS_PEGAR_MM = 90    # pegou: anda 4 cm para frente antes de girar (nao acerta o cubo do lado)
+AVANCO_DEPOIS_PEGAR_MM = 70    # pegou: anda 7 cm para frente, gira 180 e vai ao Ecoponto (era 90)
 AVANCO_PEGAR_MM = 15           # depois de descer, avanca isso e fecha (era 20: fecha 5 mm mais longe)
 VEL_APROX_PEGAR = 60
 PROCURAR_CUBO_MM = 60          # o A nao viu nada: avanca devagar ate isso procurando o cubo
@@ -256,17 +238,13 @@ VEL_PROCURA_CUBO = 70          # deg/s (devagar: para antes de encostar)
 GUIAR_AZUL_NA_VOLTA = True     # atravessando a linha azul: corrige a posicao por ela
 TOL_AZUL_MM = 150              # (corrige erros grandes: rodas patinando)
 NAO_PEGAR_COM_BRANCO_OPOSTO = True  # transversal: cubo com um BRANCO do outro lado da rua (mesma x) -> nao pega, segue
+NAO_PEGAR_COM_BRANCO_AO_LADO = True # transversal: cubo com um BRANCO na transversal do lado (x +-300,
+                               # mesma linha) -> abandona (risco de bater no branco = perde pontos).
+                               # Antes de pegar, o E/F ja olha a transversal seguinte para saber
 SINALIZAR_SEM_LIXEIRA = True   # com TODAS as lixeiras lidas: cubo de cor sem lixeira -> apita e nao pega
 DIST_GIRO_TRANSVERSAL_MM = 200 # transversal: gira com o centro a 20 cm do cubo (afasta so 5 cm de lado:
                                # com 9 cm as rodas pegavam no vermelho na rua de cima)
 ASSENTAR_NA_LINHA_MM = 40      # voltando de lado para a rua: procura a linha preta ate isso
-# Calibra o rumo pela linha preta da rua: o quanto o robo precisa deslizar para seguir a
-# linha numa reta longa mostra o quanto o giroscopio esta torto (deriva).
-CALIBRAR_PELA_LINHA = True
-LINHA_CALIB_MIN_MM = 250       # base minima entre dois toques no mesmo sensor (soma as retas da rua)
-LINHA_CALIB_MAX_GRAUS = 3      # mais torto que isso = leitura estranha (perdeu a linha): ignora
-                               # (era 6: em 27/11 aceitou +4,4 e +2,7 graus e entortou as ruas seguintes)
-LINHA_CALIB_FILTRO = 0.6       # corrige 60% de cada medida
 PEGAR_PRETO_TRANSVERSAL = True # transversal: o E viu cubo e o A leu nada -> tenta pegar (cubo preto le como vazio)
 PROCURAR_PRETO_LADO_MM = 80    # (<= 0 DESLIGA a busca) transversal: depois de girar, desliza ate isso para a direita procurando o preto
 CHEGA_RELER_MM = 10            # cor incerta: chega isso e le de novo (ate 2 vezes)
@@ -284,25 +262,17 @@ ESQUADRO_MAX_CORRECAO_GRAUS = 20
 ESQUADRO_GIRO_MAX_GRAUS = 10   # numa passada, se girar mais que isso: um sensor nao acha a borda
 ESQUADRO_PASSADAS_IGUAIS = 1.5 # as 2 passadas dao o mesmo rumo (graus): esquadro confiavel
 ESQUADRO_DERIVA_FILTRO = 0.5   # cada esquadro corrige metade da deriva do giroscopio (as 2 ultimas ruas)
-ESQUADRO_CORRIGE_RUMO = True  # esquadro so acerta a POSICAO: A e B a 3,5 cm erram o rumo ~2 graus
-# PRIMEIRO PONTO (27/11): o 1o esquadro confiavel na linha azul (2 passadas iguais) fixa o rumo
-# da arena e o robo anda RETO por ele a coleta inteira. Os outros esquadros (azul e verde;
-# vermelho) so acertam a POSICAO e a linha preta so desliza o robo de lado (nao mexe no rumo).
-# Vale mais que ESQUADRO_CORRIGE_RUMO e CALIBRAR_PELA_LINHA. False = como era antes.
-RUMO_PELO_PRIMEIRO_PONTO = True
-ESQUADRO_FILTRO_DUPLO = 1.0    # esquadro confiavel: vira o rumo da arena inteiro
+# PRIMEIRO PONTO (27/11, sempre ligado): o 1o esquadro confiavel na linha azul (2 passadas
+# iguais) fixa o rumo da arena. Os outros esquadros (azul e verde;vermelho) acertam a POSICAO
+# e, se confiaveis, corrigem ESQUADRO_DERIVA_FILTRO da deriva. A linha preta so desliza de lado.
 ESQUADRAR_NA_PARTIDA = True    # comecou vendo o vermelho ou o amarelo: esquadra nessa borda antes de girar
-ESQUADRAR_NA_LARGADA = True   # NAO esquadra na largada (so ao entrar na cidade, como pedido)
 ESQUADRAR_NO_VERMELHO = True   # coleta: esquadra na borda verde;vermelho antes de cada rua
 GIRAR_PELA_ARENA = True        # giros miram o rumo da arena, nao o do ultimo esquadro
 ESQUADRO_CONFIAVEL_GRAUS = 4   # esquadro ate isso atualiza o rumo da arena...
-ESQUADRO_FILTRO = 0.3          # ...so 30% (um esquadro torto nao estraga os giros)
 DESVIO_ESQUERDA_MM = 0         # sem deslize na entrada: o robo ja para em cima da linha preta
 
 # Centralizar na linha preta (parado, antes de cada cubo): desliza devagar ate o
 # sensor de baixo achar as duas bordas da linha e fica com ela no meio (+ o desvio acima)
-ALINHAR_NA_PRETA = True       # SEM alinhamento na linha preta: segue o rumo medido no azul
-                               # e A/B so guiam (cruzamentos corrigem quanto falta andar)
 VEL_CENTRALIZAR = 220          # deg/s andando de lado na varredura (era 180)
 SEGUIR_LINHA_NA_RUA = True     # na rua: A e B seguram o robo com a linha preta no meio deles
 U_LINHA = 60                   # deg/s de deslize para trazer a linha de volta ao meio
@@ -345,7 +315,9 @@ TOL_SLOT_MM = 130              # avisa se a ordem e a distancia andada nao batem
 # Sensores E/F do HubGripper (lateral esquerda)
 SENSOR_LATERAL_X_MM = 0        # E/F a frente (+) ou atras (-) do centro
 DIST_CUBO_LATERAL_MM = 100     # E <= isto = cubo ao lado
-RE_TRANSVERSAL_MAX_MM = 120    # transversal atras do robo (D3/E3): volta de re ate isso para olhar
+BUSCAR_ANOTADOS = True         # cubo de transversal visto com a garra cheia: depois da entrega
+                               # volta na rua e pega (um por viagem). False = so anota
+RE_TRANSVERSAL_MAX_MM = 120   # transversal atras do robo (D3/E3): volta de re ate isso para olhar
                                # (de x=-255 ate x=-150 = 105 mm; a traseira, <= 9 cm do centro,
                                # fica a ~3,5 cm da casa do adversario em x=0). 0 = nao olha D3/E3
 LEITURAS_LATERAL = 5

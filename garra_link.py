@@ -211,9 +211,6 @@ def verificar(robo):
         robo.hub.light.on(Color.RED)
         if aviso.time() >= 3000:
             aviso.reset()
-            if st is not None:
-                print("!! HubGripper com garra_servidor.py ANTIGO: rode o rodar_dois.bat de novo.")
-            else:
-                print("!! esperando o HubGripper (%d s): veja a janela da GARRA "
-                      "(o garra_servidor.py esta rodando nele?)" % (cron.time() // 1000))
+            print("!! esperando o HubGripper (%d s): veja a janela da GARRA "
+                  "(o garra_servidor.py esta rodando nele?)" % (cron.time() // 1000))
         wait(100)
