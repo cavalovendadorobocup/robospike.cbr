@@ -88,21 +88,35 @@ E_ANTES_ULTIMO_MM = 60         # para aqui (o E mede bem) e dali faz o ultimo de
                                # 60 - 37 = 23 mm, o mesmo tamanho que antes deixava colado vindo de 45
 DIST_LIXEIRAS_MM = 17         # ~1,5 cm (em "leitura do E"): mede a ~4 cm e chega o resto sem conferir
                                # (o E nao mede menos de ~40: abaixo de 44 nao da para conferir)
-ESQUADRAR_NO_AMARELO = False    # antes de girar para as lixeiras: esquadra na borda verde/amarelo
+ESQUADRAR_NO_AMARELO = True     # antes de girar para as lixeiras: esquadra na borda verde/amarelo
+                               # (27/11: ligado; sem o esquadro do azul na largada o rumo da
+                               # passagem era o de quando puseram o robo -> andava torto)
                                # (paralela a elas) -> passa reto, paralelo, sem bater
 # Passagem pelas lixeiras: segura o RUMO (IMU, da largada) e a LINHA: guarda a posicao
 # de lado no inicio da passagem (ponto inicial) e corrige qualquer deriva de lado.
 MANTER_LINHA_OESTE = True
 # O E na passagem: a cada lixeira mede (so leituras firmes) e corrige linha e rumo.
 # O E nao mede menos de ~40 mm: o alvo tem de ser mensuravel (44 = o mais perto).
-E_NA_PASSAGEM = True           # o E so age se o robo se afastar (perto ele marca o minimo)
+E_NA_PASSAGEM = True           # o E corrige o rumo se o robo se afastar das lixeiras
+                               # (27/11: com False andou torto e saiu do percurso depois da 2a)
 # Borda amarelo;verde embaixo do robo na passagem (paralela as lixeiras): A no amarelo e
 # B no verde = distancia certa; B no amarelo = perto demais das caixas -> se afasta.
 # Medidas de 24/11 (robo ENCOSTADO na lixeira): sensor A a 12,5 cm da face da lixeira e B a
 # 15,5 cm; a borda amarelo;verde fica a 12 cm. Ou seja: mesmo encostado, os dois sensores de
 # baixo ficam no VERDE -> a borda NAO serve para a distancia das lixeiras nesta montagem.
 FIM_PASSAGEM_TOL_MM = 3        # fim da passagem: mais fora que isso da linha do comeco -> volta
-BORDA_NA_PASSAGEM = False      # (idem: os sensores nunca veem o amarelo na passagem)
+# 27/11 (pedido): antes da passagem, PARADO, se alinha na borda amarelo;verde (A no amarelo,
+# B no verde); essa posicao e o PONTO PRINCIPAL e o robo passa RETO por ela ate o vermelho.
+ALINHAR_BORDA_LIXEIRAS = True
+BORDA_PERTO_MAX_MM = 25        # os dois no verde: desliza no maximo isso para as lixeiras
+BORDA_LONGE_MAX_MM = 40        # B fora do verde: desliza no maximo isso para fora
+BORDA_NA_PASSAGEM = False      # (True = corrige pela borda DURANTE a passagem: afastou na ultima)
+                               # 27/11: segue a borda amarelo;verde (A no amarelo, B no verde).
+                               # Os dois no verde: chega mais perto; B fora do verde: se afasta
+BORDA_PASSO_MM = 0.5           # quanto a linha anda por ciclo (25 ms) corrigindo pela borda
+BORDA_MAX_PERTO_MM = 0         # no maximo isso mais perto das lixeiras que o ponto inicial
+                               # (com 10 bateu na ultima lixeira: so pode se AFASTAR pela borda)
+BORDA_MAX_LONGE_MM = 30        # no maximo isso mais longe
 ALVO_E_PASSAGEM = 22            # 1,5 cm: o E marca o minimo (40) e nao mexe; so puxa de volta
                                # se o robo se afastar a ponto do E voltar a medir
 E_NA_LIXEIRA_MM = 80           # E ate isto = esta ao lado de uma lixeira

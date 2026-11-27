@@ -96,6 +96,12 @@ class PassagemLixeiras:
             self.fora += 1
             if self.fora >= 2:
                 self._fim_da_lixeira()
+        if a is not None:
+            # segue a BORDA amarelo;verde: A (esq, lado das lixeiras) no amarelo e B no verde
+            if a == VERDE and b == VERDE:              # os dois no verde: longe -> vai para as lixeiras
+                self.linha = max(self.linha_ini - BORDA_MAX_PERTO_MM, self.linha - BORDA_PASSO_MM)
+            elif a == AMARELO and b != VERDE:          # B saiu do verde: perto demais -> se afasta
+                self.linha = min(self.linha_ini + BORDA_MAX_LONGE_MM, self.linha + BORDA_PASSO_MM)
         fora_da_linha = lado_mm - self.linha     # > 0: esta a direita da linha
         return -max(-U_MAX_LINHA_OESTE, min(U_MAX_LINHA_OESTE, K_LINHA_OESTE * fora_da_linha))
 

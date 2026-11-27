@@ -8,7 +8,7 @@ from pybricks.tools import wait, StopWatch
 
 from config import *
 from comum import ParadaSegura, norm180, limitar
-from cores import classificar_hsv, combinar, FiltroCor, VERMELHO, VERDE
+from cores import classificar_hsv, combinar, FiltroCor, VERMELHO, VERDE, AMARELO
 
 
 class Pid:
@@ -543,14 +543,19 @@ class Robo:
                 if ok[i]:
                     continue
                 c = (a, b)[i]
+                # o B satura no amarelo (le BRANCO): no amarelo ele vale pela SAIDA do verde
+                b_amarelo = i == 1 and cor == AMARELO
                 if not saiu[i]:
                     fora[i] = fora[i] + 1 if c != cor else 0
                     saiu[i] = (c == de) if de is not None else (c != cor)
                     if de is not None and fora[i] >= 4:
                         saiu[i] = True           # nao viu `de` mas esta fora da cor: vale
+                    if b_amarelo:
+                        saiu[i] = c == VERDE
                     cont[i] = 0
                 else:
-                    cont[i] = cont[i] + 1 if c == cor else 0
+                    chegou = (c != VERDE) if b_amarelo else (c == cor)
+                    cont[i] = cont[i] + 1 if chegou else 0
                     if cont[i] >= 2:
                         ok[i] = True
                         if i == 0:
@@ -592,7 +597,8 @@ class Robo:
         alvo_antes = self.alvo
         for _ in range(3):                       # os dois sensores fora da cor antes de comecar
             a, b = self.ler_ab()
-            if a != cor and b != cor:
+            b_fora = (b == VERDE) if cor == AMARELO else (b != cor)   # B le o amarelo como branco
+            if a != cor and b_fora:
                 break
             self.re_livre(RECUO_ESQUADRO_MM)
         rumos = []
@@ -662,7 +668,30 @@ class Robo:
         return achou, abs(self.lado_mm() - ini)
 
     def ajustar_lixeiras(self):
-        return self.ajustar_lixeiras_e()
+        r = self.ajustar_lixeiras_e()
+        if ALINHAR_BORDA_LIXEIRAS:
+            self.alinhar_borda_lixeiras()
+        return r
+
+    def alinhar_borda_lixeiras(self):
+        """PARADO, antes da passagem: desliza de lado ate o A (esq, lado das lixeiras) ficar
+        no AMARELO e o B no VERDE. Essa posicao vira o PONTO PRINCIPAL da passagem."""
+        def na_borda(a, b):
+            return a == AMARELO and b == VERDE
+        a, b = self.ler_ab()
+        if na_borda(a, b):
+            print("  borda amarelo;verde: ja esta nela (A amarelo, B verde)")
+            return True
+        if a == VERDE and b == VERDE:            # longe: vai para as lixeiras (pouco: nao bate)
+            achou, andou = self.lateral_ate_borda(-1, na_borda, BORDA_PERTO_MAX_MM, VEL_BORDAS)
+            lado = "para as lixeiras"
+        else:                                    # B fora do verde: perto demais, se afasta
+            achou, andou = self.lateral_ate_borda(1, na_borda, BORDA_LONGE_MAX_MM, VEL_BORDAS)
+            lado = "para fora"
+        print("  borda amarelo;verde: deslizou %d mm %s%s" % (
+            andou, lado, "" if achou else " (!! nao achou a borda: segue daqui)"))
+        self.alinhar_fino(parar_no_vermelho=False)
+        return achou
 
     def lateral_ate_e(self, limite, max_mm, vel, depois_mm=0):
         """Desliza devagar para a ESQUERDA (lixeiras) ate o E marcar <= limite 2 vezes
@@ -711,7 +740,8 @@ class Robo:
             if DIST_LIXEIRAS_MM < E_CONFIAVEL_MM and E_PARAR_MM < e <= E_ANTES_ULTIMO_MM + 6:
                 # chega DEVAGAR, deslizando sem parar, ate o E marcar E_PARAR_MM (o mais perto
                 # que ele mede): a distancia e MEDIDA (deslize curto sem conferir nao anda)
-                achou, andou = self.lateral_ate_e(E_PARAR_MM, e - 25, VEL_CHEGAR_E, CHEGAR_MAIS_MM)
+                # max e - 10 (era e - 25: com E = 53 parou em 29 mm sem o E marcar 41 = ficou longe)
+                achou, andou = self.lateral_ate_e(E_PARAR_MM, e - 10, VEL_CHEGAR_E, CHEGAR_MAIS_MM)
                 print("  ajuste das lixeiras: E = %d mm -> chegou devagar %d mm (E marcou %d e mais %d mm)%s" % (
                     e, andou, E_PARAR_MM, CHEGAR_MAIS_MM, "" if achou else " (!! nao marcou: parou no maximo)"))
                 return True

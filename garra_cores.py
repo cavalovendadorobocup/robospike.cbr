@@ -31,10 +31,12 @@ HSV_F = (
     ("BRANCO",   0,   360,  0,  12,  60, 100),
     # V minimos baixados 27/11: na passagem (E = 40) o F leu amarelo (49, 70, 33..34),
     # verde (161, 78, 13..14) e vermelho (345, 89, 21..35) -> com 38/21/21 o amarelo e o verde davam NADA
-    ("VERMELHO", 336, 353, 78, 100, 12, 100),   # (344, 89, 25)
-    ("AMARELO", 40, 58, 59, 100, 25, 100),      # (49, 70, 44)
-    ("VERDE", 155, 171, 70, 100, 10, 100),      # (163, 80, 25); o "nada" le (168..180, 51..66, 7)
-    ("AZUL", 199, 216, 82, 100, 31, 100),       # (207, 92, 36)
+    # 27/11 tarde: passagem leu azul (204, 90, 5..7), vermelho (343, 90, 2..4), verde (162, 78, 4..7),
+    # amarelo (49, 69, 20..25); o vazio le V 0..1 -> V minimo 3 (amarelo 15)
+    ("VERMELHO", 336, 353, 78, 100, 3, 100),    # (344, 89, 25)
+    ("AMARELO", 40, 58, 59, 100, 15, 100),      # (49, 70, 44)
+    ("VERDE", 155, 171, 70, 100, 3, 100),       # (163, 80, 25); o "nada" le (168..180, 51..66, 7)
+    ("AZUL", 199, 216, 82, 100, 3, 100),        # (207, 92, 36)
     ("PRETO", 175, 205, 30, 60, 10, 22),
     ("MARROM", 322, 18, 12, 49, 3, 8),          # (10, 39, 4); V minimo 3: a borda da lixeira amarela
                                                 # leu (10, 43, 1) e virou MARROM (10 votos)
