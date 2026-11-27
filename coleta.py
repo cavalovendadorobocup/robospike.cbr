@@ -53,9 +53,14 @@ def mover(robo, pose, x, y):
     frente = dx * _FRENTE[pose.d][0] + dy * _FRENTE[pose.d][1]
     direita = dx * _DIREITA[pose.d][0] + dy * _DIREITA[pose.d][1]
     if abs(frente) > 0.5:
-        na_rua = (pose.d in (0, 2) and pose.y in RUAS_COLETA and x > X_LINHA_AZUL and
+        # voltando para as lixeiras (Oeste, saindo da rua): SEGUE a linha preta ate os sensores
+        # chegarem perto da linha azul (antes so seguia se o destino fosse dentro da rua)
+        na_rua = (pose.d in (0, 2) and pose.y in RUAS_COLETA and max(pose.x, x) > X_LINHA_AZUL and
                   pose.x >= X_LINHA_AZUL - DIST_SENSOR_CENTRO_MM - 5) or \
                  (pose.d in (1, 3) and pose.x in TRANSVERSAIS_X)
+        linha_ate = None
+        if na_rua and pose.d == OESTE and x < X_LINHA_AZUL:
+            linha_ate = pose.x - X_LINHA_AZUL - DIST_SENSOR_CENTRO_MM - 20
         guia = None
         if GUIAR_CRUZAMENTOS and pose.d in (0, 2) and pose.y in RUAS_COLETA \
                 and max(pose.x, x) > X_LINHA_AZUL:
@@ -90,7 +95,7 @@ def mover(robo, pose, x, y):
                     return 0
                 print("  (linha azul: corrige %+.0f mm)" % (-erro))
                 return -erro
-        robo.reta(frente, None, SEGUIR_LINHA_NA_RUA and na_rua, guia, cor_guia)
+        robo.reta(frente, None, SEGUIR_LINHA_NA_RUA and na_rua, guia, cor_guia, linha_ate)
     elif abs(direita) > 0.5:
         garra.segura(robo)
         if pose.d in (0, 2) and pose.x <= X_GIRO + 1 and abs(dy) > LATERAL_MAX_MM:
@@ -358,7 +363,16 @@ def ler_cubo(robo, pose, casa):
             if cor == "NADA":
                 cor = "INCERTA"                  # viu algo: nao pode passar por cima
         else:
-            print("  nada ate %d mm a frente: casa vazia" % andou)
+            # o cubo PRETO quase nao reflete: de longe le "nada". De perto, le de novo (a
+            # reflexao e a luz ambiente do A confirmam o preto) antes de dar a casa por vazia
+            cor = garra.ler_cor_frente(robo, casa)
+            if cor == "NADA":
+                print("  nada ate %d mm a frente: casa vazia" % andou)
+            else:
+                print("  de perto o A leu %s: volta %d mm para pegar" % (cor, andou))
+                robo.reta(-andou, VEL_APROX_PEGAR)
+                pose.x -= _FRENTE[pose.d][0] * andou
+                pose.y -= _FRENTE[pose.d][1] * andou
     chegou = 0
     while cor == "INCERTA" and chegou < 2 * CHEGA_RELER_MM:
         print("  cor incerta: chega %d mm e le de novo" % CHEGA_RELER_MM)
@@ -421,7 +435,12 @@ def coletar(robo):
             slot = lixeiras.PROVAVEL[cor]
         elif sem:                                # lixeira vista sem cor lida: a mais perto
             slot = sem[0]
-        else:                                    # a lixeira que a passagem nao viu
+        elif lixeiras.ACHADAS:
+            # a passagem VIU as lixeiras e nenhuma sobrou para esta cor: um lugar onde o E nao viu
+            # lixeira e chao vazio (28/11: andou de lado ate la e soltou o cubo fora)
+            print("  !! nenhuma lixeira vista sobrou para o %s" % cor)
+            return None
+        else:                                    # a passagem nao viu nenhuma: pelo mapa
             usadas = [lixeiras.POR_COR[c] for c in lixeiras.POR_COR] + outras
             livres = sorted([s for s in SLOTS_Y if s not in usadas], key=lambda s: abs(s - y_ref))
             if not livres:
@@ -557,6 +576,14 @@ def coletar(robo):
         print("  CUBO %s %s cor %s (%s)" % (nome, casa, cor, fonte))
         if SINALIZAR_SEM_LIXEIRA and cor in CORES_CUBO and lixeiras.CONHECIDAS[0]                 and cor not in lixeiras.POR_COR:
             print("    nao ha lixeira %s nesta partida: sinaliza e nao mexe" % cor)
+            est["sinalizados"] += 1
+            garra.sinalizar(robo)
+            return "fica"
+        if cor in CORES_CUBO and cor not in lixeiras.POR_COR and cor not in chutes \
+                and lixeiras.ACHADAS and lixeiras.PROVAVEL.get(cor) is None and not [
+                    s for s in lixeiras.sem_cor(0) if s not in chutes.values()]:
+            # nenhuma lixeira vista serve para esta cor: pegar seria soltar no chao (penalidade)
+            print("    nenhuma lixeira vista para o %s: sinaliza e nao mexe" % cor)
             est["sinalizados"] += 1
             garra.sinalizar(robo)
             return "fica"
@@ -758,10 +785,16 @@ def coletar(robo):
             # p = x do CENTRO do robo quando o E viu; o E fica em frente ao cubo com o centro
             # em v + SENSOR_LATERAL_X_MM (o mesmo x_ler de parar)
             n_aqui = len([p for p in viu_e if abs(p - v - SENSOR_LATERAL_X_MM) <= JANELA_E_MM])
+            f_viu = c in CORES_CUBO or c == "BRANCO"     # o F (cor, ao lado do E) viu um cubo
             if d > DIST_CUBO_LATERAL_MM and n_aqui >= 2:
                 print("  E viu cubo ANDANDO perto de x=%d" % v)
                 d = DIST_CUBO_LATERAL_MM
-            elif E_CUBO_CERTO_MM < d <= DIST_CUBO_LATERAL_MM and n_aqui == 0:
+            elif d > DIST_CUBO_LATERAL_MM and f_viu and USAR_F_NA_TRANSVERSAL:
+                # o ultrassom nao respondeu (cubo torto/na borda do feixe), mas o sensor de COR
+                # do lado dele leu a cor de um cubo: tem cubo (o A confirma de perto)
+                print("  E nao viu, mas o F leu %s: tem cubo em x=%d" % (c, v))
+                d = DIST_CUBO_LATERAL_MM
+            elif E_CUBO_CERTO_MM < d <= DIST_CUBO_LATERAL_MM and n_aqui == 0 and not f_viu:
                 # longe e o E andando NAO viu nada no x da transversal: e o cubo do QUADRADO do
                 # meio (x +-150), visto de lado -> nao e cubo de transversal: ignora
                 print("  E = %d: cubo do quadrado do meio? ignora" % d)

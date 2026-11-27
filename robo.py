@@ -372,7 +372,8 @@ class Robo:
                 self.reta(-resto)                # o resto da re na velocidade normal
         return achou
 
-    def reta(self, dist_mm, vel_max=None, seguir_linha=False, ao_cruzar=None, cor_cruzar="PRETO"):
+    def reta(self, dist_mm, vel_max=None, seguir_linha=False, ao_cruzar=None, cor_cruzar="PRETO",
+             linha_ate_mm=None):
         """Anda dist_mm (> 0 frente, < 0 re) mantendo o rumo. Alinha antes; se sair
         mais de REALINHAR_GRAUS no caminho, para e realinha. seguir_linha: na rua, se a
         linha preta encosta num sensor de baixo, desliza de leve (sem girar) para o
@@ -434,6 +435,9 @@ class Robo:
             restante = alvo_mm - sinal * (self.progresso_mm() - inicio)
             if restante <= 0:
                 break
+            if linha_ate_mm is not None and seguir_linha and alvo_mm - restante >= linha_ate_mm:
+                seguir_linha = False             # saindo da rua: a linha preta acaba no azul
+                lim = None
             if cron.time() > limite_ms:
                 raise ParadaSegura("reta nao terminou (travou?)")
             erro = norm180(self.alvo - self.rumo())

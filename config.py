@@ -352,11 +352,14 @@ TOL_SLOT_CONFIAVEL_MM = 90      # com menos de 5 lixeiras: cada uma ate 9 cm da 
 TOL_SLOT_MM = 130              # avisa se a ordem e a distancia andada nao batem
 
 # Sensores E/F do HubGripper (lateral esquerda)
-SENSOR_LATERAL_X_MM = 25       # E/F a frente (+) ou atras (-) do centro. 28/11: 0 -> 25: na passagem
-                               # as lixeiras sairam sempre ~25 mm antes do lugar (-538 x -520,
-                               # -290 x -260, -28 x 0) = o E fica ~25 mm a FRENTE do centro. Com 0 o
-                               # robo parava com o E ja passando da borda do cubo da transversal
-                               # (D2 lia 2000, D1 as vezes so andando)
+SENSOR_LATERAL_X_MM = -26      # E/F a frente (+) ou atras (-) do centro. 28/11 (fotos do robo): o E
+                               # (e o F logo atras dele) fica embaixo, no meio da lateral, ~2,6 cm
+                               # para TRAS do centro. Com +25 o robo parava com o E ~5 cm depois do
+                               # cubo da transversal (E = 2000): nunca lia. Ajuste aqui se precisar
+USAR_F_NA_TRANSVERSAL = True   # 28/11: o E nao viu o cubo mas o F (cor, ao lado do E) leu uma cor de
+                               # cubo -> conta como cubo (o sensor A confirma de perto antes de pegar)
+AJUSTE_LIXEIRAS_MM = 25       # so para a CONTAGEM das lixeiras: soma ao y estimado de cada uma (na
+                               # passagem elas sairam sempre ~25 mm antes do lugar: freada no vermelho)
 DIST_CUBO_LATERAL_MM = 150     # E <= isto = cubo ao lado (28/11: 100 -> 150; cubos leram 40..69,
                                # transversal vazia leu 226 ou mais)
 RE_TRANSVERSAL_MAX_MM = 200   # transversal atras do robo: volta de re ate isso para olhar

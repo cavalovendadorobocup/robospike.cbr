@@ -267,7 +267,7 @@ def contar():
         return
     p_fim = _p[_n[0] - 1]
     y_fim = Y_VERMELHO_OESTE - DIST_SENSOR_CENTRO_MM
-    estimado = [y_fim - (p_fim - _centro(g)) + SENSOR_LATERAL_X_MM for g in grupos]
+    estimado = [y_fim - (p_fim - _centro(g)) + AJUSTE_LIXEIRAS_MM for g in grupos]
     votos = [_votos(g) for g in grupos]
     hsv = [_hsv_do_grupo(g) for g in grupos]
     todas = len(grupos) == len(SLOTS_Y)
@@ -326,7 +326,7 @@ def contar():
         idx = [k for k in range(g[0], g[1] + 1) if CORES_GARRA[_c[k]] == cor_de[i]]
         meio = estimado[i]
         if len(idx) >= MIN_VOTOS_COR:
-            meio = y_fim - p_fim + (_p[idx[0]] + _p[idx[-1]]) / 2 + SENSOR_LATERAL_X_MM
+            meio = y_fim - p_fim + (_p[idx[0]] + _p[idx[-1]]) / 2 + AJUSTE_LIXEIRAS_MM
         MEIO[slots[i]] = meio
         print("  LIXEIRA %d | y = %5d (meio medido %5d) | %-9s| F leu: %s | HSV: %s" % (
             i + 1, slots[i], meio, cor_de[i], votos[i], hsv[i]))
