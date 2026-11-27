@@ -254,12 +254,13 @@ class Robo:
         self.alinhar_fino(GIRO_ERRO_MAX_GRAUS)
 
     # ---- rota: um ciclo de reta -------------------------------------------------
-    def rodar_com_lado(self, vel_esq, vel_dir, u):
+    def rodar_com_lado(self, vel_esq, vel_dir, u, ff_giro=False):
         """Anda para frente (vel_esq/vel_dir) e ao mesmo tempo desliza u deg/s
-        (u > 0 = direita), sem girar (mecanum). Deslizar gira um pouco o robo: soma a
-        mesma correcao fixa do andar de lado (FF_GIRO_LATERAL), senao o PID fica brigando."""
+        (u > 0 = direita), sem girar (mecanum). ff_giro (so na coleta, seguindo a linha):
+        soma a correcao fixa de giro do andar de lado (FF_GIRO_LATERAL). Na passagem pelas
+        lixeiras NAO (28/11: com ela o robo passou a bater nas lixeiras)."""
         u = u * SINAL_LATERAL
-        if FF_NO_DESLIZE:
+        if FF_NO_DESLIZE and ff_giro:
             ff = FF_GIRO_LATERAL * u * SINAL_GIRO_DIREITA
             vel_esq -= ff
             vel_dir += ff
@@ -465,7 +466,7 @@ class Robo:
                 elif vb < lim and va >= lim:     # encostou no B (direita)
                     u = U_LINHA
             if u:
-                self.rodar_com_lado(vel - c, vel + c, u)
+                self.rodar_com_lado(vel - c, vel + c, u, True)
             else:
                 self.rodar(vel - c, vel + c)
             wait(CICLO_MOVIMENTO_MS)
@@ -679,7 +680,8 @@ class Robo:
         if na_borda(a, b):
             print("  borda: ja nela")
             return True
-        if b == VERDE:                           # B no verde e A ainda nao no amarelo: longe ->
+        if a == VERDE and b == VERDE:            # os DOIS no verde: longe -> (28/11: voltou a ser
+                                                 # so assim; com "B no verde" o A lendo errado
                                                  # vai para as lixeiras (pouco: nao bate)
             achou, andou = self.lateral_ate_borda(-1, na_borda, BORDA_PERTO_MAX_MM, VEL_BORDAS)
             lado = "dentro"

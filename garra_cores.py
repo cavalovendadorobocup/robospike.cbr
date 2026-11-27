@@ -37,8 +37,10 @@ HSV_F = (
     ("AMARELO", 40, 58, 59, 100, 15, 100),      # (49, 70, 44)
     ("VERDE", 155, 171, 70, 100, 3, 100),       # (163, 80, 25); o "nada" le (168..180, 51..66, 7)
     ("AZUL", 199, 216, 82, 100, 3, 100),        # (207, 92, 36)
-    ("PRETO", 175, 205, 30, 60, 10, 22),
-    ("MARROM", 322, 18, 12, 49, 3, 8),          # (10, 39, 4); V minimo 3: a borda da lixeira amarela
+    # 28/11: na passagem a lixeira PRETA leu (180..210, 26, 7) e a MARROM (345..10, 19..26, 14..17):
+    # as duas davam NADA. PRETO: H ate 215, S 20..50 (o "nada" le S 51+), V a partir de 5.
+    ("PRETO", 175, 215, 20, 50, 5, 22),
+    ("MARROM", 322, 18, 12, 49, 3, 20),         # (10, 39, 4) e (10, 22, 15); V minimo 3: a borda da amarela
                                                 # leu (10, 43, 1) e virou MARROM (10 votos)
 )
 # Preto bem escuro (V 8..9) e quase igual ao "nada" (V 7): so vale se o E ve

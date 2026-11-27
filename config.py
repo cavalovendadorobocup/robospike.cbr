@@ -78,7 +78,9 @@ RE_AZUL_MM = 50                # viu o azul no inicio: re de 5 cm antes de girar
 # Distancia das lixeiras no trecho Oeste, medida pelo E (nao depende de onde o robo comecou):
 # depois do giro no amarelo, chega devagar ate o E marcar E_PARAR_MM e desliza mais CHEGAR_MAIS_MM.
 E_PARAR_MM = 41               # chega devagar ate o E marcar isto (o E nao mede menos de ~40)
-CHEGAR_MAIS_MM = 13            # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
+CHEGAR_MAIS_MM = 10            # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
+                               # 28/11: 13 -> 10 (com 13 o E marcou o minimo a passagem toda e o robo
+                               # bateu na lixeira VERMELHA, a ultima)
                                # maior = mais perto das caixas. 27/11: 20 passou COLADO -> 5 (~1,5 cm)
                                # -> 7 (~1,3 cm) -> 10 (~1 cm) -> 13 (~0,7 cm: o F so le bem perto)
 VEL_CHEGAR_E = 100            # deg/s de lado nessa chegada (devagar, mas andando sem parar)
@@ -255,7 +257,9 @@ SINALIZAR_SEM_LIXEIRA = True   # com TODAS as lixeiras lidas: cubo de cor sem li
 DIST_GIRO_TRANSVERSAL_MM = 200 # transversal: gira com o centro a 20 cm do cubo (afasta so 5 cm de lado:
                                # com 9 cm as rodas pegavam no vermelho na rua de cima)
 ASSENTAR_NA_LINHA_MM = 40      # voltando de lado para a rua: procura a linha preta ate isso
-CENTRAR_EXTRA_MM = 8           # 28/11: depois do sensor sair da linha, desliza mais isso (sem parar)
+SAIR_DA_RUA_MM = 25            # 28/11: virado para o cubo da transversal com os DOIS sensores no
+                               # preto (linha da rua): anda isso antes de procurar a da transversal
+CENTRAR_EXTRA_MM = 8          # 28/11: depois do sensor sair da linha, desliza mais isso (sem parar)
                                # = (35 mm entre A e B - 20 mm de linha) / 2 -> linha NO MEIO.
                                # Antes parava com a linha encostada no sensor (torta para um lado)
 PEGAR_PRETO_TRANSVERSAL = True # transversal: o E viu cubo e o A leu nada -> tenta pegar (cubo preto le como vazio)
@@ -278,10 +282,18 @@ ESQUADRO_DERIVA_FILTRO = 0.5   # cada esquadro corrige metade da deriva do giros
 # PRIMEIRO PONTO (27/11, sempre ligado): o 1o esquadro confiavel na linha azul (2 passadas
 # iguais) fixa o rumo da arena. Os outros esquadros (azul e verde;vermelho) acertam a POSICAO
 # e, se confiaveis, corrigem ESQUADRO_DERIVA_FILTRO da deriva. A linha preta so desliza de lado.
-ZERAR_RUMO_NO_ESQUADRO = True  # 27/11: esquadro com as 2 passadas iguais (vermelho ou linha azul)
+ZERAR_RUMO_NO_ESQUADRO = False # 28/11: False. Zerar inteiro passava o erro de cada esquadro (+-1,5
+                               # grau) direto para o rumo: na mesma rua -1,8 e depois +1,3 -> torto.
+                               # Agora a linha azul corrige METADE (ESQUADRO_DERIVA_FILTRO), sem o
+                               # teto de 4 graus quando as 2 passadas batem.
+                               # Antes (27/11): esquadro com as 2 passadas iguais (vermelho ou linha azul)
                                # ZERA o rumo da arena ali, de qualquer tamanho ate 20 graus. Antes so
                                # corrigia metade e so ate 4 graus: passando de 4, nunca mais corrigia
                                # e o robo ia entortando de vez (3a ida em diante). False = antigo
+ZERAR_RUMO_NO_VERMELHO = False # 28/11: o esquadro no VERMELHO so acerta a posicao (e metade da deriva).
+                               # O A e o B nao viram a borda vermelha no mesmo ponto: zerando ali
+                               # e de novo na linha azul o rumo pulava de um lado para o outro e o
+                               # robo chegava torto na rua. Quem zera o rumo e a LINHA AZUL
 ESQUADRAR_NA_PARTIDA = True   # comecou vendo o vermelho ou o amarelo: esquadra nessa borda antes de girar
 ESQUADRAR_NO_VERMELHO = True   # coleta: esquadra na borda verde;vermelho antes de cada rua
 ACHAR_VERMELHO_ANTES = True    # 27/11: antes desse esquadro anda devagar ate VER o vermelho e volta
@@ -311,10 +323,10 @@ CURTO_ESCURO = 0.55            # "linha" = mais escuro que 55% do branco lido no
 
 # Lixeiras
 # Mais de um cubo na mesma lixeira: cada um e solto num lugar diferente ao longo dela (y).
-# A lixeira tem ~16 cm: o 1o cubo vai 4 cm para um lado e o 2o 4 cm para o outro -> 3 cm
-# entre os dois (a garra nao esbarra no que ja esta la) e 1,5 cm ate a beirada.
+# A lixeira tem ~16 cm: o 1o cubo vai 3 cm para um lado e o 2o 3 cm para o outro.
 # (era 0, -45: o 1o no meio e o 2o a 5 mm dele -> a garra derrubava o 1o)
-LUGARES_NA_LIXEIRA_MM = (40, -40, 0)
+LUGARES_NA_LIXEIRA_MM = (15, -40, 0)   # 28/11: era (40, -40, 0) e (30, -30, 0): caia na PONTA.
+                               # O 1o (o mais comum) quase no meio; o 2o do outro lado, 0,5 cm do 1o
 RE_ANTES_DE_SOLTAR_MM = 8      # chegou na lixeira: da uma re de milimetros e so entao solta
 # Chegar na lixeira pela divisa verde;amarelo (medida: a lixeira fica a 12 cm dela). O robo
 # anda devagar ate o A/B ver o amarelo e dali anda o que falta: no fim (depois da re) o
@@ -339,7 +351,8 @@ TOL_SLOT_MM = 130              # avisa se a ordem e a distancia andada nao batem
 
 # Sensores E/F do HubGripper (lateral esquerda)
 SENSOR_LATERAL_X_MM = 0        # E/F a frente (+) ou atras (-) do centro
-DIST_CUBO_LATERAL_MM = 100     # E <= isto = cubo ao lado
+DIST_CUBO_LATERAL_MM = 150     # E <= isto = cubo ao lado (28/11: 100 -> 150; cubos leram 40..69,
+                               # transversal vazia leu 226 ou mais)
 BUSCAR_ANOTADOS = True         # cubo de transversal visto com a garra cheia: depois da entrega
                                # volta na rua e pega (um por viagem). False = so anota
 RE_TRANSVERSAL_MAX_MM = 120   # transversal atras do robo (D3/E3): volta de re ate isso para olhar
@@ -350,7 +363,10 @@ REVISAO_FINAL = True           # 28/11: depois das 5 ruas, se sobrar tempo, pass
 TEMPO_PARTIDA_MS = 720000      # a partida tem 12 min, contados do BLUETOOTH na largada
 TEMPO_RUA_REVISAO_MS = 75000   # so revisa mais uma rua se faltar pelo menos isso
 LEITURAS_LATERAL = 8          # parado na transversal (28/11: 5 -> 8; 2 perto ja = cubo)
-JANELA_E_MM = 50               # 28/11: andando, o E tambem olha; viu cubo ate isso do x da
+E_CUBO_CERTO_MM = 100          # 28/11: parado, E ate isso = cubo da transversal com certeza. Entre
+                               # isso e DIST_CUBO_LATERAL_MM so vale se o E ANDANDO tambem viu algo
+                               # no x da transversal (senao e o cubo do quadrado do meio, de lado)
+JANELA_E_MM = 50              # 28/11: andando, o E tambem olha; viu cubo ate isso do x da
                                # transversal = tem cubo (o robo pode parar uns cm fora do x certo
                                # e o feixe do ultrassom e estreito)
 

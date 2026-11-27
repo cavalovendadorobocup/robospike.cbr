@@ -257,10 +257,14 @@ def esquadrar_na_azul(robo, pose):
         robo.alvo = rumos[-1]
         print("  ZEROU O RUMO na linha azul (%+.1f)" % corr)
     else:
-        f = ESQUADRO_DERIVA_FILTRO if abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS else 0.0
+        # METADE do que mediu: um esquadro so erra ~1,5 grau para cada lado (28/11: zerando
+        # o rumo inteiro ele pulou -1,8 e +1,3 na mesma rua); metade + metade acompanha a
+        # deriva. 2 passadas iguais valem ate 20 graus (sem o teto de 4 que deixava fugir)
+        f = ESQUADRO_DERIVA_FILTRO if (duplo or abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS) else 0.0
         if _RUMO_LESTE[0] is not None:
             _RUMO_LESTE[0] += f * corr
         robo.alvo = alvo_antes + f * corr
+        print("  rumo da arena %+.1f (metade do esquadro)" % (f * corr))
     robo.alinhar_fino(25, parar_no_vermelho=False)
     falta = DESVIO_ESQUERDA_MM - pose.desvio
     if abs(falta) >= 1:
@@ -332,10 +336,10 @@ def achar_preto_a_direita(robo):
     if PROCURAR_PRETO_LADO_MM <= 0:
         return
     a, b = robo.ler_ab()
-    if a == "PRETO" or b == "PRETO":
+    if (a == "PRETO") != (b == "PRETO"):         # so UM no preto = a linha da transversal
         return
     for sentido, nome in ((1, "direita"), (-1, "esquerda")):
-        achou, andou = robo.lateral_ate_borda(sentido, lambda a, b: a == "PRETO" or b == "PRETO",
+        achou, andou = robo.lateral_ate_borda(sentido, lambda a, b: (a == "PRETO") != (b == "PRETO"),
                                               PROCURAR_PRETO_LADO_MM, VEL_BORDAS)
         if achou:
             print("  achou a linha preta %d mm a %s" % (andou, nome))
@@ -706,6 +710,11 @@ def coletar(robo):
         passo("se afasta do cubo %d mm (de lado) antes de girar" % (y_giro - pose.y),
               mover, robo, pose, vx, y_giro)
         passo("gira para o cubo", girar_para, robo, pose, SUL)
+        a, b = robo.ler_ab()
+        if a == "PRETO" and b == "PRETO":
+            # os DOIS no preto = em cima da linha da RUA (horizontal), nao da transversal:
+            # anda um pouco para os sensores sairem dela antes de procurar a transversal
+            passo("sai da linha da rua", mover, robo, pose, vx, pose.y - SAIR_DA_RUA_MM)
         passo("de lado para a direita ate ver a linha preta", achar_preto_a_direita, robo)
         passo("assenta na linha preta da transversal", assentar_na_linha, robo)
         passo("vai de frente ate a posicao de ler o cubo", mover, robo, pose, vx,
@@ -784,9 +793,15 @@ def coletar(robo):
         def ler_t(v):
             """E/F parado na transversal v; o que o E viu andando perto dela tambem vale."""
             d, c = garra.ler_lado(robo, (v, y_casa))
-            if d > DIST_CUBO_LATERAL_MM and any(abs(p - v) <= JANELA_E_MM for p in viu_e):
+            n_aqui = len([p for p in viu_e if abs(p - v) <= JANELA_E_MM])
+            if d > DIST_CUBO_LATERAL_MM and n_aqui >= 2:
                 print("  E viu cubo ANDANDO perto de x=%d" % v)
                 d = DIST_CUBO_LATERAL_MM
+            elif E_CUBO_CERTO_MM < d <= DIST_CUBO_LATERAL_MM and n_aqui == 0:
+                # longe e o E andando NAO viu nada no x da transversal: e o cubo do QUADRADO do
+                # meio (x +-150), visto de lado -> nao e cubo de transversal: ignora
+                print("  E = %d: cubo do quadrado do meio? ignora" % d)
+                d = 2000
             lidas[v] = (d, c)
             return d, c
 
@@ -917,7 +932,7 @@ def coletar(robo):
         if esquadrou:
             corr = robo.esquadro_corr
             f = ESQUADRO_DERIVA_FILTRO if abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS else 0.0
-            if ZERAR_RUMO_NO_ESQUADRO and robo.esquadro_duplo:
+            if ZERAR_RUMO_NO_VERMELHO and robo.esquadro_duplo:
                 f = 1.0                                      # 2 passadas iguais: ZERA o rumo aqui
                 print("  ZEROU O RUMO no vermelho (%+.1f)" % corr)
             elif not robo.esquadro_duplo:
