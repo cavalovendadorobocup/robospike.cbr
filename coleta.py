@@ -823,9 +823,11 @@ def coletar(robo):
             if dist > DIST_CUBO_LATERAL_MM:
                 print("  transversal %s vazia (E=%d mm)" % (nome_casa(vx, y_casa), dist))
                 continue
-            if cor != "NADA" and decidir(casa, cor, "E/F") != "pegar":
-                continue
-            cor = None if cor == "NADA" else cor
+            # o E (ultrassom) confirma que TEM cubo; a COR quem decide e o sensor A, de perto
+            # (gira, chega e le), como no codigo antigo: o F de longe erra (V baixo) e um
+            # branco/cor sem lixeira lido errado pelo F fazia o robo nem ir la
+            print("  %s: E viu cubo (F: %s): gira e confirma com o A" % (nome_casa(vx, y_casa), cor))
+            cor = None
             oposta = (vx, 2 * rua - y_casa)              # a casa do OUTRO lado da rua, na mesma transversal
             if NAO_PEGAR_COM_BRANCO_OPOSTO and any(
                     c[1] == oposta and c[2] == "BRANCO" for c in est["cubos"]):
