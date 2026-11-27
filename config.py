@@ -151,11 +151,12 @@ VEL_AJUSTE_LATERAL = 150      # deg/s
 # =============================================================================
 # GIROS E ALINHAMENTO
 # =============================================================================
-GIRO_NORMAL = 500              # 27/11: era 420 (a zona lenta dos ultimos 35 graus continua a 260)
+GIRO_NORMAL = 750              # 27/11: 420 -> 500; 28/11: 650 -> 750. Os ultimos GIRO_ZONA_LENTA_GRAUS
+                               # continuam a 260 e o alinhamento fino acerta o resto
 GIRO_LENTO = 260
 GIRO_NORMAL_AMARELO = 240      # giro logo apos o amarelo (mais devagar)
 GIRO_LENTO_AMARELO = 160
-GIRO_ZONA_LENTA_GRAUS = 35
+GIRO_ZONA_LENTA_GRAUS = 45     # 28/11: 35 -> 40 -> 45 (o giro rapido ficou mais rapido: freia antes)
 GIRO_TOLERANCIA_GRAUS = 3
 GIRO_SENTIDO_ERRADO_GRAUS = 5
 GIRO_ERRO_MAX_GRAUS = 25       # sobra maior que isso depois do giro = parada segura
@@ -187,12 +188,14 @@ REALINHAR_GRAUS = 6            # coleta: saiu > 6 graus, para e realinha
 REALINHAR_MAX = 6
 
 # Andar na coleta
-VEL_COLETA = 340               # era 260 (na rua: seguindo a linha / guiando pelos cruzamentos)
-VEL_COLETA_LIVRE = 520         # 27/11: retas LIVRES (area verde, res longas, sem linha nem
-                               # cruzamento). Acelera e freia na mesma taxa (rampa mais comprida)
+VEL_COLETA = 450               # na rua (seguindo a linha / guiando pelos cruzamentos).
+                               # 260 -> 340; 28/11: 450 (rampas 50/110 -> 75/165: mesma taxa por mm)
+VEL_COLETA_LIVRE = 850         # retas LIVRES (area verde, res longas, sem linha nem cruzamento).
+                               # Acelera e freia na mesma taxa (rampa mais comprida).
+                               # 27/11: 520; 28/11: 750 -> 850. Parando fora do lugar no verde: 650
 VEL_COLETA_LENTA = 120
-DIST_DESACELERAR_MM = 110      # freia aos poucos nesse trecho final
-DIST_ACELERAR_MM = 50          # acelera aos poucos nesse trecho inicial
+DIST_DESACELERAR_MM = 165      # freia aos poucos nesse trecho final (era 110 com VEL_COLETA 340)
+DIST_ACELERAR_MM = 75          # acelera aos poucos nesse trecho inicial (era 50 com 340)
 ALINHAR_ANTES_RETA_GRAUS = 1.0  # antes de uma reta alinha se estiver mais torto que 1 grau (como antes)
 VEL_LATERAL = 330              # era 250
 KP_LATERAL = 15
@@ -342,7 +345,14 @@ BUSCAR_ANOTADOS = True         # cubo de transversal visto com a garra cheia: de
 RE_TRANSVERSAL_MAX_MM = 120   # transversal atras do robo (D3/E3): volta de re ate isso para olhar
                                # (de x=-255 ate x=-150 = 105 mm; a traseira, <= 9 cm do centro,
                                # fica a ~3,5 cm da casa do adversario em x=0). 0 = nao olha D3/E3
-LEITURAS_LATERAL = 5
+REVISAO_FINAL = True           # 28/11: depois das 5 ruas, se sobrar tempo, passa de novo por elas
+                               # (de baixo para cima) procurando cubo nao lido ou reposto
+TEMPO_PARTIDA_MS = 720000      # a partida tem 12 min, contados do BLUETOOTH na largada
+TEMPO_RUA_REVISAO_MS = 75000   # so revisa mais uma rua se faltar pelo menos isso
+LEITURAS_LATERAL = 8          # parado na transversal (28/11: 5 -> 8; 2 perto ja = cubo)
+JANELA_E_MM = 50               # 28/11: andando, o E tambem olha; viu cubo ate isso do x da
+                               # transversal = tem cubo (o robo pode parar uns cm fora do x certo
+                               # e o feixe do ultrassom e estreito)
 
 # Comunicacao com o HubGripper
 # Canais pouco usados (na competicao outros robos Pybricks usam 1 e 2) e uma assinatura:

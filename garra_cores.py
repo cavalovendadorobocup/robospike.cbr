@@ -69,7 +69,9 @@ E_PERTO_MM = 120               # o E ve a lixeira/cubo do lado (sem nada ele mar
 HSV_A = (
     ("BRANCO",   0,   360,  0,  10,  35, 100),  # brilho alto + saturacao baixa = so branco real
     ("PRETO",    180, 290,  15, 65,  1,  5),    # preto real tem tom azulado escuro (ex: 240, 36, 1) e V <= 5
-    ("VERMELHO", 325, 25,   40, 100, 1,  100),
+    # 28/11: era (325, 25, 40..): o MARROM (10, 43..68, 1..5) caia aqui antes de chegar na
+    # linha dele e ia para a lixeira VERMELHA. Vermelho medido: H 342..356, S 85..93.
+    ("VERMELHO", 325, 5,    75, 100, 1,  100),
     ("AMARELO",  30,  70,   45, 100, 3,  100),
     ("VERDE",    140, 190,  48, 100, 2,  100),
     ("AZUL",     191, 235,  60, 100, 2,  100),

@@ -274,7 +274,7 @@ def contar():
         slots = sorted(SLOTS_Y)                   # a 1a que passa e a de menor y
         modo = "pela ordem em que passou"
         if max([abs(slots[i] - estimado[i]) for i in range(len(slots))]) > TOL_SLOT_MM:
-            print("  !! a ordem nao bate com a distancia andada (confira SENSOR_LATERAL_X_MM)")
+            print("  !! ordem x distancia andada nao bate")
     else:
         slots = [_slot_mais_perto(e) for e in estimado]
         modo = "pela distancia (achou %d de %d)" % (len(grupos), len(SLOTS_Y))

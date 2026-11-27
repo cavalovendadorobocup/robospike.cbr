@@ -81,6 +81,8 @@ class Robo:
         self.cron_redir = StopWatch()
         self.redir_t = -100000
         self.redir_conta = 0
+        self.cron_partida = StopWatch()  # tempo desde a largada
+        self.ao_andar = None             # f(mm andados) chamada a cada ciclo das retas
 
     # ---- motores --------------------------------------------------------------
     def freiar(self):
@@ -187,6 +189,7 @@ class Robo:
             if verde and Button.BLUETOOTH in self.hub.buttons.pressed():
                 break
             wait(CICLO_MS)
+        self.cron_partida.reset()                # o relogio da partida (12 min) comeca aqui
         while Button.BLUETOOTH in self.hub.buttons.pressed():
             wait(20)
 
@@ -421,6 +424,8 @@ class Robo:
                     no_cruzamento = 0
             if cor == VERMELHO:
                 raise ParadaSegura("vermelho na reta")
+            if self.ao_andar is not None:        # ex.: o E olhando as transversais andando
+                self.ao_andar(sinal * (self.progresso_mm() - inicio))
             restante = alvo_mm - sinal * (self.progresso_mm() - inicio)
             if restante <= 0:
                 break
@@ -525,7 +530,7 @@ class Robo:
                 return False
             if abs(norm180(self.rumo() - rumo_ini)) > ESQUADRO_GIRO_MAX_GRAUS:
                 self.freiar()
-                print("  !! esquadro em %s: girou mais de %d graus (um sensor nao acha a borda)" % (
+                print("  !! esquadro em %s: girou > %d graus" % (
                     cor, ESQUADRO_GIRO_MAX_GRAUS))
                 return False
             for i in range(2):
@@ -613,7 +618,7 @@ class Robo:
         self.reiniciar_pid()
         self.esquadro_corr = corr
         self.esquadro_duplo = len(rumos) == 2 and abs(norm180(rumos[1] - rumos[0])) <= ESQUADRO_PASSADAS_IGUAIS
-        print("  esquadrou na borda %s;%s (%d passadas): rumo corrigido em %.1f graus" % (
+        print("  esquadrou na borda %s;%s (%d passadas): %+.1f graus" % (
             de or "?", cor, len(rumos), corr))
         return True
 
@@ -727,18 +732,18 @@ class Robo:
         for _ in range(AJUSTE_E_TENTATIVAS):
             e = self.e_estavel()
             if e is None or e > 150:
-                print("  (ajuste das lixeiras: o E nao ve lixeira firme do lado: nao mexe)")
+                print("  (lixeiras: E sem leitura firme: nao mexe)")
                 return False
             if E_PARAR_MM < e <= E_ANTES_ULTIMO_MM + 6:
                 # chega DEVAGAR, deslizando sem parar, ate o E marcar E_PARAR_MM (o mais perto
                 # que ele mede): a distancia e MEDIDA (deslize curto sem conferir nao anda)
                 # max e - 10 (era e - 25: com E = 53 parou em 29 mm sem o E marcar 41 = ficou longe)
                 achou, andou = self.lateral_ate_e(E_PARAR_MM, e - 10, VEL_CHEGAR_E, CHEGAR_MAIS_MM)
-                print("  ajuste das lixeiras: E = %d mm -> chegou devagar %d mm (E marcou %d e mais %d mm)%s" % (
+                print("  lixeiras: E = %d -> chegou %d mm (E %d + %d mm)%s" % (
                     e, andou, E_PARAR_MM, CHEGAR_MAIS_MM, "" if achou else " (!! nao marcou: parou no maximo)"))
                 return True
             if e < E_CONFIAVEL_MM:               # perto demais para medir: se afasta
-                print("  ajuste das lixeiras: E = %d (perto demais para medir): se afasta %d mm" % (
+                print("  lixeiras: E = %d (perto demais): afasta %d mm" % (
                     e, AFASTA_E_MM))
                 self.lateral(AFASTA_E_MM, VEL_AJUSTE_LATERAL)
                 continue

@@ -104,6 +104,9 @@ def ler_lado(robo, casa):
         raise ParadaSegura("sem leitura dos sensores da garra")
     dists.sort()
     dist = dists[len(dists) // 2]
+    perto = [d for d in dists if d <= DIST_CUBO_LATERAL_MM]
+    if len(perto) >= 2:          # o ultrassom as vezes falha (2000): 2 leituras perto = tem cubo
+        dist = perto[0]
     cor = "NADA"
     melhor = 0
     for nome in votos:
@@ -211,6 +214,5 @@ def verificar(robo):
         robo.hub.light.on(Color.RED)
         if aviso.time() >= 3000:
             aviso.reset()
-            print("!! esperando o HubGripper (%d s): veja a janela da GARRA "
-                  "(o garra_servidor.py esta rodando nele?)" % (cron.time() // 1000))
+            print("!! esperando o HubGripper (%d s): garra_servidor rodando?" % (cron.time() // 1000))
         wait(100)

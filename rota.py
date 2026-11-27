@@ -102,7 +102,7 @@ class PassagemLixeiras:
         robo.freiar()
         fora = robo.lado_mm() - self.linha_ini  # > 0: terminou mais a direita (longe das lixeiras)
         torto = robo.rumo() - rumo_ini
-        print("  [passagem] fim: %+.0f mm da linha do comeco, rumo %+.1f graus do comeco" % (fora, torto))
+        print("  [passagem] fim: %+.0f mm, rumo %+.1f do comeco" % (fora, torto))
         robo.alvo = rumo_ini
         robo.alinhar_fino(25, parar_no_vermelho=False)
         if abs(fora) >= FIM_PASSAGEM_TOL_MM:
@@ -127,7 +127,7 @@ class PassagemLixeiras:
         if perto and ALVO_E_PASSAGEM <= 40:
             # passando COLADO de proposito (alvo abaixo do que o E mede): E no minimo e o
             # esperado -> nao mexe (o E so age se o robo se afastar e ele voltar a enxergar)
-            print("  [passagem] lixeira %d: E no minimo (colado, como pedido): segue" % self.n)
+            print("  [passagem] lixeira %d: E no minimo: segue" % self.n)
             return
         incl = 0.0                               # mm de E por mm andado (> 0: se afastando)
         if not perto and len(pares) >= 4:
@@ -150,7 +150,7 @@ class PassagemLixeiras:
         u = -GANHO_LINHA_PASSAGEM * y            # longe (y > 0) -> linha para a esquerda
         self.linha += u
         self.dalvo += graus                      # rumo + = direita (para fora das lixeiras)
-        print("  [passagem] lixeira %d: E = %d mm, torto %.1f graus -> chega %+.0f mm, rumo %+.1f" % (
+        print("  [passagem] lixeira %d: E = %d, torto %.1f -> %+.0f mm, rumo %+.1f" % (
             self.n, med, incl * 57.3, -u, graus))
 
 
@@ -200,7 +200,7 @@ def executar(robo, ao_avancar=None):
             vel = max(vel, VEL_PASSAGEM_LIXEIRAS)   # mais devagar ao lado das lixeiras (vel < 0 = frente)
             if passagem.linha is None:
                 rumo_passagem[0] = robo.alvo     # PONTO PRINCIPAL: rumo do comeco
-                print("  passagem pelas lixeiras: PONTO PRINCIPAL rumo %.1f e linha de partida" % robo.alvo)
+                print("  passagem: PONTO PRINCIPAL rumo %.1f" % robo.alvo)
             lado = passagem.ciclo(robo.dist_e() if E_NA_PASSAGEM else None, robo.lado_mm(),
                                   robo.progresso_mm())
             if passagem.dalvo:
