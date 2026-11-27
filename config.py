@@ -77,9 +77,9 @@ RE_AZUL_MM = 50                # viu o azul no inicio: re de 5 cm antes de girar
 # Distancia das lixeiras no trecho Oeste, medida pelo E (nao depende de onde o robo comecou):
 # depois do giro no amarelo, chega devagar ate o E marcar E_PARAR_MM e desliza mais CHEGAR_MAIS_MM.
 E_PARAR_MM = 41               # chega devagar ate o E marcar isto (o E nao mede menos de ~40)
-CHEGAR_MAIS_MM = 0             # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
-                               # 28/11 (pedido): ~2 cm entre a lateral e as caixas = para quando o E
-                               # marca 41 (com 5 ficava ~1,5 cm e com 20 colado: ~1 mm por mm)
+CHEGAR_MAIS_MM = 7             # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
+                               # ~1 mm mais perto por mm (0 ~2 cm, 5 ~1,5 cm, 20 colado). 28/11: 0 -> 7
+                               # (pedido: mais perto) ~1,3 cm. Com a passagem reta, sem correcoes
                                # 28/11: 13 -> 10 (com 13 o E marcou o minimo a passagem toda e o robo
                                # bateu na lixeira VERMELHA, a ultima)
                                # maior = mais perto das caixas. 27/11: 20 passou COLADO -> 5 (~1,5 cm)
