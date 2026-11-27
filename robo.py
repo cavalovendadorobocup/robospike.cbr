@@ -253,8 +253,13 @@ class Robo:
     # ---- rota: um ciclo de reta -------------------------------------------------
     def rodar_com_lado(self, vel_esq, vel_dir, u):
         """Anda para frente (vel_esq/vel_dir) e ao mesmo tempo desliza u deg/s
-        (u > 0 = direita), sem girar (mecanum)."""
+        (u > 0 = direita), sem girar (mecanum). Deslizar gira um pouco o robo: soma a
+        mesma correcao fixa do andar de lado (FF_GIRO_LATERAL), senao o PID fica brigando."""
         u = u * SINAL_LATERAL
+        if FF_NO_DESLIZE:
+            ff = FF_GIRO_LATERAL * u * SINAL_GIRO_DIREITA
+            vel_esq -= ff
+            vel_dir += ff
         self.m_diant_esq.run(vel_esq - u)
         self.m_tras_esq.run(vel_esq + u)
         self.m_diant_dir.run(vel_dir + u)
@@ -394,6 +399,13 @@ class Robo:
         pid = Pid(self)
         inicio = self.progresso_mm()
         limite_ms = alvo_mm / (VEL_COLETA_LENTA * MM_POR_GRAU) * 1000 * 2 + 2000
+        # reta LIVRE (sem seguir linha, sem cruzamento, sem limite): na area verde, res
+        # longas -> VEL_COLETA_LIVRE. Na rua (linha/cruzamentos) continua VEL_COLETA
+        topo = VEL_COLETA
+        if not seguir_linha and ao_cruzar is None and vel_max is None:
+            topo = VEL_COLETA_LIVRE
+        f = (topo - VEL_COLETA_LENTA) / (VEL_COLETA - VEL_COLETA_LENTA)
+        d_acel, d_freia = DIST_ACELERAR_MM * f, DIST_DESACELERAR_MM * f
         cron = StopWatch()
         realinhou = 0
         no_cruzamento = 0                        # leituras seguidas com os dois no preto
@@ -423,12 +435,13 @@ class Robo:
                 cron.reset()
                 continue
             feito = alvo_mm - restante
-            # rampa: acelera no comeco e freia aos poucos no fim (sem trancos)
-            mag = VEL_COLETA
-            if feito < DIST_ACELERAR_MM:
-                mag = VEL_COLETA_LENTA + (VEL_COLETA - VEL_COLETA_LENTA) * feito / DIST_ACELERAR_MM
-            if restante < DIST_DESACELERAR_MM:
-                mag = min(mag, VEL_COLETA_LENTA + (VEL_COLETA - VEL_COLETA_LENTA) * restante / DIST_DESACELERAR_MM)
+            # rampa: acelera no comeco e freia aos poucos no fim (sem trancos). Mais rapido
+            # a rampa fica mais comprida: a aceleracao/freada por mm continua a mesma
+            mag = topo
+            if feito < d_acel:
+                mag = VEL_COLETA_LENTA + (topo - VEL_COLETA_LENTA) * feito / d_acel
+            if restante < d_freia:
+                mag = min(mag, VEL_COLETA_LENTA + (topo - VEL_COLETA_LENTA) * restante / d_freia)
             if vel_max is not None and mag > vel_max:
                 mag = vel_max
             vel = -mag * sinal

@@ -151,7 +151,7 @@ VEL_AJUSTE_LATERAL = 150      # deg/s
 # =============================================================================
 # GIROS E ALINHAMENTO
 # =============================================================================
-GIRO_NORMAL = 420
+GIRO_NORMAL = 500              # 27/11: era 420 (a zona lenta dos ultimos 35 graus continua a 260)
 GIRO_LENTO = 260
 GIRO_NORMAL_AMARELO = 240      # giro logo apos o amarelo (mais devagar)
 GIRO_LENTO_AMARELO = 160
@@ -187,7 +187,9 @@ REALINHAR_GRAUS = 6            # coleta: saiu > 6 graus, para e realinha
 REALINHAR_MAX = 6
 
 # Andar na coleta
-VEL_COLETA = 340               # era 260
+VEL_COLETA = 340               # era 260 (na rua: seguindo a linha / guiando pelos cruzamentos)
+VEL_COLETA_LIVRE = 520         # 27/11: retas LIVRES (area verde, res longas, sem linha nem
+                               # cruzamento). Acelera e freia na mesma taxa (rampa mais comprida)
 VEL_COLETA_LENTA = 120
 DIST_DESACELERAR_MM = 110      # freia aos poucos nesse trecho final
 DIST_ACELERAR_MM = 50          # acelera aos poucos nesse trecho inicial
@@ -195,6 +197,8 @@ ALINHAR_ANTES_RETA_GRAUS = 1.0  # antes de uma reta alinha se estiver mais torto
 VEL_LATERAL = 330              # era 250
 KP_LATERAL = 15
 FF_GIRO_LATERAL = -0.235       # medido: o andar de lado pede essa correcao fixa
+FF_NO_DESLIZE = True           # 27/11: a mesma correcao quando desliza ANDANDO (seguir a linha,
+                               # passagem): antes o PID ficava brigando (ex.: 6 graus torto e corr -82)
 CORRECAO_MAX_LATERAL = 250
 FATOR_LATERAL = 1.0
 SINAL_LATERAL = 1              # medido na partida
@@ -268,8 +272,16 @@ ESQUADRO_DERIVA_FILTRO = 0.5   # cada esquadro corrige metade da deriva do giros
 # PRIMEIRO PONTO (27/11, sempre ligado): o 1o esquadro confiavel na linha azul (2 passadas
 # iguais) fixa o rumo da arena. Os outros esquadros (azul e verde;vermelho) acertam a POSICAO
 # e, se confiaveis, corrigem ESQUADRO_DERIVA_FILTRO da deriva. A linha preta so desliza de lado.
-ESQUADRAR_NA_PARTIDA = True    # comecou vendo o vermelho ou o amarelo: esquadra nessa borda antes de girar
+ZERAR_RUMO_NO_ESQUADRO = True  # 27/11: esquadro com as 2 passadas iguais (vermelho ou linha azul)
+                               # ZERA o rumo da arena ali, de qualquer tamanho ate 20 graus. Antes so
+                               # corrigia metade e so ate 4 graus: passando de 4, nunca mais corrigia
+                               # e o robo ia entortando de vez (3a ida em diante). False = antigo
+ESQUADRAR_NA_PARTIDA = True   # comecou vendo o vermelho ou o amarelo: esquadra nessa borda antes de girar
 ESQUADRAR_NO_VERMELHO = True   # coleta: esquadra na borda verde;vermelho antes de cada rua
+ACHAR_VERMELHO_ANTES = True    # 27/11: antes desse esquadro anda devagar ate VER o vermelho e volta
+                               # RECUO_ANTES_ESQUADRO_MM (o y das rodas erra depois de andar de lado:
+                               # nas ruas de baixo o esquadro falhava "o sensor A nao achou a borda")
+RECUO_ANTES_ESQUADRO_MM = 40
 GIRAR_PELA_ARENA = True        # giros miram o rumo da arena, nao o do ultimo esquadro
 ESQUADRO_CONFIAVEL_GRAUS = 4   # esquadro ate isso atualiza o rumo da arena...
 DESVIO_ESQUERDA_MM = 0         # sem deslize na entrada: o robo ja para em cima da linha preta

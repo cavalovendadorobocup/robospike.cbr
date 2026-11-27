@@ -248,13 +248,14 @@ def esquadrar_na_azul(robo, pose):
     # acertam a POSICAO e corrigem so METADE da deriva do giroscopio (se forem confiaveis)
     duplo = len(rumos) == 2 and abs(norm180(rumos[1] - rumos[0])) <= ESQUADRO_PASSADAS_IGUAIS
     confiavel = duplo and abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS
-    if not _PRIMEIRO_PONTO[0] and confiavel:
+    if (not _PRIMEIRO_PONTO[0] and confiavel) or (ZERAR_RUMO_NO_ESQUADRO and duplo):
+        # ZERA o rumo da arena aqui: as 2 passadas bateram = a borda e a referencia
         _PRIMEIRO_PONTO[0] = True
         _RUMO_LESTE[0] = rumos[-1]
         robo.alvo = rumos[-1]
-        print("  PRIMEIRO PONTO (%+.1f)" % corr)
+        print("  ZEROU O RUMO na linha azul (%+.1f)" % corr)
     else:
-        f = ESQUADRO_DERIVA_FILTRO if confiavel else 0.0
+        f = ESQUADRO_DERIVA_FILTRO if abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS else 0.0
         if _RUMO_LESTE[0] is not None:
             _RUMO_LESTE[0] += f * corr
         robo.alvo = alvo_antes + f * corr
@@ -859,6 +860,11 @@ def coletar(robo):
         re = dist_rua - DIST_SENSOR_CENTRO_MM            # o sensor esta a frente do centro
         ini = robo.progresso_mm()
         esquadrou = False
+        if ESQUADRAR_NO_VERMELHO and ACHAR_VERMELHO_ANTES:
+            # o y da conta das rodas erra (andar de lado escorrega): acha o vermelho DE VERDADE,
+            # devagar, e volta um pouco -> o esquadro comeca sempre perto da borda
+            passo("acha o vermelho antes do esquadro", robo.anda_ate_vermelho,
+                  FOLGA_ATE_VERMELHO_MM + 150, RECUO_ANTES_ESQUADRO_MM)
         if ESQUADRAR_NO_VERMELHO:
             # borda verde;vermelho: e paralela as ruas -> o rumo medido alinha com a linha preta
             esquadrou = passo("esquadra na borda verde;vermelho", robo.esquadrar_na_borda,
@@ -866,7 +872,10 @@ def coletar(robo):
         if esquadrou:
             corr = robo.esquadro_corr
             f = ESQUADRO_DERIVA_FILTRO if abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS else 0.0
-            if not robo.esquadro_duplo:
+            if ZERAR_RUMO_NO_ESQUADRO and robo.esquadro_duplo:
+                f = 1.0                                      # 2 passadas iguais: ZERA o rumo aqui
+                print("  ZEROU O RUMO no vermelho (%+.1f)" % corr)
+            elif not robo.esquadro_duplo:
                 f = 0.0                                      # esquadro nao confiavel: so a posicao
             if _RUMO_LESTE[0] is not None:
                 _RUMO_LESTE[0] += f * corr                   # deriva do giroscopio, aos poucos
