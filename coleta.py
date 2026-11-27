@@ -304,19 +304,23 @@ def procurar_na_frente(robo, pose, max_mm):
 
 def assentar_na_linha(robo):
     """Na rua, depois de andar de lado (as rodas escorregam): a linha preta deve ficar
-    ENTRE o A e o B. Se um deles esta em cima dela, desliza devagar ate sair (a linha
-    volta para o meio). Os dois no preto = cruzamento: nao mexe."""
+    NO MEIO do A e do B. Se um deles esta em cima dela, desliza devagar ate o sensor sair
+    da linha e, sem parar, mais CENTRAR_EXTRA_MM: quando o sensor sai, a linha esta
+    encostada nele; o meio fica (vao entre A e B - largura da linha) / 2 adiante.
+    Os dois no preto = cruzamento: nao mexe."""
     if ASSENTAR_NA_LINHA_MM <= 0:
         return
     a, b = robo.ler_ab()
     if a == "PRETO" and b == "PRETO":
         return
     if a == "PRETO":                             # linha embaixo do A (esq): robo foi para a direita
-        robo.lateral_ate_borda(-1, lambda a, b: a != "PRETO", ASSENTAR_NA_LINHA_MM, VEL_BORDAS)
-        print("  linha preta estava no A: voltou para o meio")
+        robo.lateral_ate_borda(-1, lambda a, b: a != "PRETO", ASSENTAR_NA_LINHA_MM, VEL_BORDAS,
+                               CENTRAR_EXTRA_MM)
+        print("  linha no A: centrou")
     elif b == "PRETO":                           # embaixo do B (dir): robo foi para a esquerda
-        robo.lateral_ate_borda(1, lambda a, b: b != "PRETO", ASSENTAR_NA_LINHA_MM, VEL_BORDAS)
-        print("  linha preta estava no B: voltou para o meio")
+        robo.lateral_ate_borda(1, lambda a, b: b != "PRETO", ASSENTAR_NA_LINHA_MM, VEL_BORDAS,
+                               CENTRAR_EXTRA_MM)
+        print("  linha no B: centrou")
 
 
 def achar_preto_a_direita(robo):

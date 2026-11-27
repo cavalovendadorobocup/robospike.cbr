@@ -252,6 +252,9 @@ SINALIZAR_SEM_LIXEIRA = True   # com TODAS as lixeiras lidas: cubo de cor sem li
 DIST_GIRO_TRANSVERSAL_MM = 200 # transversal: gira com o centro a 20 cm do cubo (afasta so 5 cm de lado:
                                # com 9 cm as rodas pegavam no vermelho na rua de cima)
 ASSENTAR_NA_LINHA_MM = 40      # voltando de lado para a rua: procura a linha preta ate isso
+CENTRAR_EXTRA_MM = 8           # 28/11: depois do sensor sair da linha, desliza mais isso (sem parar)
+                               # = (35 mm entre A e B - 20 mm de linha) / 2 -> linha NO MEIO.
+                               # Antes parava com a linha encostada no sensor (torta para um lado)
 PEGAR_PRETO_TRANSVERSAL = True # transversal: o E viu cubo e o A leu nada -> tenta pegar (cubo preto le como vazio)
 PROCURAR_PRETO_LADO_MM = 80    # (<= 0 DESLIGA a busca) transversal: depois de girar, desliza ate isso para a direita procurando o preto
 CHEGA_RELER_MM = 10            # cor incerta: chega isso e le de novo (ate 2 vezes)

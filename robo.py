@@ -633,9 +633,10 @@ class Robo:
             wait(60)                             # o E chega pelo radio a cada ~50 ms
         return None
 
-    def lateral_ate_borda(self, sentido, cond, max_mm, vel):
+    def lateral_ate_borda(self, sentido, cond, max_mm, vel, depois_mm=0):
         """Desliza devagar (sentido 1 = direita, -1 = esquerda) ate cond(a, b) dar certo
-        2 leituras seguidas ou andar max_mm. Devolve (achou, mm andados)."""
+        2 leituras seguidas ou andar max_mm. Achou: CONTINUA sem parar mais depois_mm
+        (contados de onde achou, nao de onde freou). Devolve (achou, mm andados)."""
         v = vel * sentido * SINAL_LATERAL
         self.alinhar_fino(parar_no_vermelho=False)
         pid = Pid(self, KP_LATERAL, CORRECAO_MAX_LATERAL)
@@ -643,11 +644,14 @@ class Robo:
         cont = 0
         achou = False
         while abs(self.lado_mm() - ini) < max_mm:
-            a, b = self.ler_ab()
-            cont = cont + 1 if cond(a, b) else 0
-            if cont >= 2:
-                achou = True
-                break
+            if not achou:
+                a, b = self.ler_ab()
+                cont = cont + 1 if cond(a, b) else 0
+                if cont >= 2:
+                    achou = True
+                    if depois_mm <= 0:
+                        break
+                    max_mm = abs(self.lado_mm() - ini) + depois_mm   # o resto, sem parar
             c = pid.correcao() + FF_GIRO_LATERAL * v * SINAL_GIRO_DIREITA
             self._de_lado(v, c)
             wait(CICLO_MOVIMENTO_MS)
