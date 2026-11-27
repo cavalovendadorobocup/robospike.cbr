@@ -78,10 +78,15 @@ class PassagemLixeiras:
         self.dalvo = 0.0                         # correcao de rumo a aplicar (graus)
         self.n = 0
 
-    def ciclo(self, e, lado_mm, andou_mm=0.0):
+    def ciclo(self, e, lado_mm, andou_mm=0.0, a=None):
         if self.linha is None:
             self.linha = lado_mm                 # PONTO PRINCIPAL: linha do comeco
             self.linha_ini = lado_mm
+        if a == VERDE:
+            # o A (esq) saiu do AMARELO = o robo se afastou das lixeiras (a borda amarelo;verde
+            # e paralela a elas): volta devagar para elas, no maximo BORDA_A_MAX_MM alem do
+            # comeco. So o A (o B le o amarelo como branco) e so para dentro: nao bate
+            self.linha = max(self.linha_ini - BORDA_A_MAX_MM, self.linha - BORDA_A_PASSO_MM)
         if e is not None and e <= E_NA_LIXEIRA_MM:
             if len(self.pe) < 100:
                 self.px.append(andou_mm)
@@ -202,7 +207,8 @@ def executar(robo, ao_avancar=None):
                 rumo_passagem[0] = robo.alvo     # PONTO PRINCIPAL: rumo do comeco
                 print("  passagem: PONTO PRINCIPAL rumo %.1f" % robo.alvo)
             lado = passagem.ciclo(robo.dist_e() if E_NA_PASSAGEM else None, robo.lado_mm(),
-                                  robo.progresso_mm())
+                                  robo.progresso_mm(),
+                                  robo.ler_ab()[0] if BORDA_A_NA_PASSAGEM else None)
             if passagem.dalvo:
                 robo.alvo += passagem.dalvo      # corrige o rumo devagar (o PID leva)
                 passagem.dalvo = 0.0

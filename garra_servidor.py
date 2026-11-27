@@ -127,7 +127,9 @@ def preto_branco_vazio():
     sensor_a.hsv(surface=True)                  # volta para o modo das cores
     wait(60)
     sensor_a.hsv(surface=True)                  # descarta a 1a leitura da troca de modo
-    if REFL_PRETO_MIN <= r <= REFL_PRETO_MAX and a <= AMB_PRETO_MAX:
+    if r >= REFL_BRANCO_MIN:                    # reflete muito: BRANCO (o HSV as vezes nao ve)
+        cor = "BRANCO"
+    elif REFL_PRETO_MIN <= r <= REFL_PRETO_MAX and a <= AMB_PRETO_MAX:
         cor = "PRETO"
     else:
         cor = "NADA"
@@ -153,12 +155,17 @@ def confirmar_cor():
             tem_cor_quente = True
 
     melhor = max(votos, key=lambda c: votos[c])
-    if votos[melhor] * 2 <= LEITURAS_COR:
+    sem_maioria = votos[melhor] * 2 <= LEITURAS_COR
+    # sem cor clara (sem maioria, NADA ou PRETO): a reflexao decide BRANCO / PRETO
+    if PB_POR_REFLEXAO and sensor_a is not None and not tem_cor_quente and \
+            (sem_maioria or melhor in ("NADA", "PRETO")):
+        pb = preto_branco_vazio()
+        if pb != "NADA":
+            return CORES.index(pb)
+        if not sem_maioria:
+            melhor = pb                          # NADA (como antes)
+    if sem_maioria:
         return CORES.index("INCERTA")
-    if PB_POR_REFLEXAO and sensor_a is not None and melhor in ("NADA", "PRETO") and not tem_cor_quente:
-        melhor = preto_branco_vazio()
-        if melhor != "NADA":
-            return CORES.index(melhor)
     if melhor == "NADA" and brilho >= V_TEM_ALGO:
         return CORES.index("INCERTA")
     return CORES.index(melhor)

@@ -107,7 +107,8 @@ def cor_frente(hsv):
 # Medido 26/11 (cada modo separado): vazio refl 0 / amb 2; preto refl 2 / amb 0;
 # branco refl 40..50 / amb 0..1.
 PB_POR_REFLEXAO = True
-REFL_BRANCO_MIN = 999      # branco continua sendo lido pelo HSV (100% de acerto)
+REFL_BRANCO_MIN = 25       # 28/11: era 999 (desligado). Na arena o cubo BRANCO leu INCERTA 3 vezes
+                           # pelo HSV (A4): pela reflexao o branco da 40..50 (preto 1..4, vazio 0)
 REFL_BRANCO_MAX = 999
 REFL_PRETO_MIN = 1         # no teste: preto deu 1..4 (vazio deu 0)
 REFL_PRETO_MAX = 8         # margem de seguranca acima do 4

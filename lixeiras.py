@@ -55,7 +55,7 @@ def limpar():
 
 def amostrar(robo, etapa, vel):
     """Chamado a cada ciclo da rota andando: guarda E/F (e o HSV do F) no trecho Oeste."""
-    if not (USAR_GARRA and CONTAR_LIXEIRAS_NA_ROTA) or vel >= 0 or etapa != "BUSCANDO_OESTE":
+    if not CONTAR_LIXEIRAS_NA_ROTA or vel >= 0 or etapa != "BUSCANDO_OESTE":
         return
     try:
         st = robo.radio.observe(CANAL_STATUS)
@@ -341,14 +341,6 @@ def contar():
     limpar()                                     # libera para o resto da partida
     print("  Onde fica cada cor: " + ", ".join(
         ["%s y=%d" % (c, POR_COR[c]) for c in sorted(POR_COR, key=lambda c: POR_COR[c])]))
-
-
-def simular():
-    """USAR_GARRA = False: usa LIXEIRAS_SIMULADAS como se tivesse contado."""
-    for y in LIXEIRAS_SIMULADAS:
-        ACHADAS.append(y)
-        POR_COR[LIXEIRAS_SIMULADAS[y]] = y
-    ACHADAS.sort()
 
 
 def sem_cor(y):

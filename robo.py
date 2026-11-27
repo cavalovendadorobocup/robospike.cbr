@@ -47,20 +47,16 @@ class Pid:
 
 class Robo:
     def __init__(self):
-        self.radio = None
-        if USAR_GARRA:
-            try:
-                from pybricks.messaging import BLERadio
-                self.hub = PrimeHub(top_side=HUB_LADO_CIMA, front_side=HUB_LADO_FRENTE)
-                self.radio = BLERadio(broadcast_channel=CANAL_COMANDO,
-                                      observe_channels=[CANAL_STATUS])
-            except ImportError:
-                self.hub = PrimeHub(top_side=HUB_LADO_CIMA, front_side=HUB_LADO_FRENTE,
-                                    broadcast_channel=CANAL_COMANDO,
-                                    observe_channels=[CANAL_STATUS])
-                self.radio = self.hub.ble
-        else:
+        try:
+            from pybricks.messaging import BLERadio
             self.hub = PrimeHub(top_side=HUB_LADO_CIMA, front_side=HUB_LADO_FRENTE)
+            self.radio = BLERadio(broadcast_channel=CANAL_COMANDO,
+                                  observe_channels=[CANAL_STATUS])
+        except ImportError:
+            self.hub = PrimeHub(top_side=HUB_LADO_CIMA, front_side=HUB_LADO_FRENTE,
+                                broadcast_channel=CANAL_COMANDO,
+                                observe_channels=[CANAL_STATUS])
+            self.radio = self.hub.ble
         self.hub.system.set_stop_button((Button.CENTER, Button.BLUETOOTH))
 
         self.sensor_esq = ColorSensor(PORTA_SENSOR_ESQ)
@@ -501,8 +497,6 @@ class Robo:
 
     def dist_e(self):
         """Distancia do sensor E (lateral esquerda, no HubGripper), ou None."""
-        if not USAR_GARRA:
-            return None
         try:
             st = self.radio.observe(CANAL_STATUS)
         except (RuntimeError, ValueError):      # pacote BLE danificado: espera o proximo

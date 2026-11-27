@@ -29,14 +29,11 @@ def principal():
     robo = Robo()
     try:
         robo.inicializar()
-        if USAR_GARRA:
-            garra_link.verificar(robo)
+        garra_link.verificar(robo)
         rota.executar(robo, lixeiras.amostrar)
         robo.freiar()
         print("Rota do Ecoponto concluida (azul).")
-        if not USAR_GARRA:
-            lixeiras.simular()
-        elif CONTAR_LIXEIRAS_NA_ROTA:
+        if CONTAR_LIXEIRAS_NA_ROTA:
             lixeiras.contar()
         if FAZER_COLETA:
             robo.hub.light.on(Color.WHITE)

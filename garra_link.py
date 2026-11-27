@@ -2,7 +2,6 @@
 #
 # Rodas -> canal 1: (seq, comando)
 # Garra -> canal 2: (seq_atendida, estado, distancia_E, cor_confirmada, cor_F, cor_A)
-# Com USAR_GARRA = False, tudo e simulado com CUBOS_SIMULADOS / LIXEIRAS_SIMULADAS.
 
 from pybricks.parameters import Color
 from pybricks.tools import wait, StopWatch
@@ -12,11 +11,10 @@ from comum import ParadaSegura
 from cores import CORES_GARRA
 
 CMD = {"LER_COR": 2, "ERGUER": 7, "PREPARAR": 8, "SOLTAR_ALTO": 9, "PEGAR_DIRETO": 10,
-       "EMPILHAR": 11, "SOLTAR_PILHA": 12, "SEPARAR": 13, "SOLTAR_POUCO": 14, "ABRIR": 15}
+       "SOLTAR_POUCO": 14, "ABRIR": 15}
 OCUPADO, FEITO, FALHOU = 1, 2, 3
 
-# Estado da garra visto pelas rodas. cubos = cores na garra, de BAIXO para cima:
-# [] vazia, ["AZUL"] um cubo, ["VERDE", "AZUL"] pilha com o verde embaixo.
+# Estado da garra visto pelas rodas. cubos = [] vazia ou ["AZUL"] com um cubo.
 GARRA = {"seq": 0, "erguida": False, "cubos": []}
 
 
@@ -33,16 +31,9 @@ def status(robo):
     return None
 
 
-def cmd(robo, nome, casa=None):
+def cmd(robo, nome):
     """Manda um comando e espera FEITO/FALHOU. Devolve (ok, status).
     So reenvia se a garra nem comecou o comando (nunca repete um comando ja comecado)."""
-    if not USAR_GARRA:
-        print("  (garra simulada)", nome)
-        if nome not in ("LER_COR", "ERGUER", "PREPARAR"):
-            wait(PAUSA_SIMULADA_MS)
-        if nome in ("PEGAR_DIRETO", "EMPILHAR") and casa in CUBOS_SIMULADOS:
-            del CUBOS_SIMULADOS[casa]
-        return True, None
     for tentativa in range(2):
         GARRA["seq"] += 1
         robo.radio.broadcast((GARRA["seq"], CMD[nome], ASSINATURA_RADIO))
@@ -66,11 +57,7 @@ def cmd(robo, nome, casa=None):
 
 
 def ler_cor_frente(robo, casa):
-    """Cor que o sensor A (frente, fixo) ve. casa = (x, y) ou ("lixeira", y)."""
-    if not USAR_GARRA:
-        if casa[0] == "lixeira":
-            return LIXEIRAS_SIMULADAS.get(casa[1], "NADA")
-        return CUBOS_SIMULADOS.get(casa, "NADA")
+    """Cor que o sensor A (frente, fixo) ve."""
     ok, st = cmd(robo, "LER_COR")
     cor = CORES_GARRA[st[3]] if (st is not None and len(st) > 3) else "INCERTA"
     print("  [A] frente: %s" % cor)
@@ -79,16 +66,12 @@ def ler_cor_frente(robo, casa):
 
 def a_ve_algo(robo):
     """O sensor A (frente) ve alguma coisa AGORA (cor ou brilho)? Pelo status da garra."""
-    if not USAR_GARRA:
-        return False
     st = status(robo)
     return st is not None and CORES_GARRA[st[5]] != "NADA"
 
 
 def ler_lado(robo, casa):
     """Sensores da lateral esquerda: (distancia do E em mm, cor do F)."""
-    if not USAR_GARRA:
-        return (30, CUBOS_SIMULADOS[casa]) if casa in CUBOS_SIMULADOS else (2000, "NADA")
     wait(150)
     dists = []
     votos = {}
@@ -133,13 +116,9 @@ def pronta(robo):
 
 def pegar(robo, casa, cor):
     """O A ja confirmou o cubo: fecha e sobe (alto). Devolve False se fechou vazia."""
-    if not USAR_GARRA and casa not in CUBOS_SIMULADOS:
-        print("  (garra simulada) PEGAR_DIRETO: fechou vazia")
-        GARRA["erguida"] = False
-        return False
-    ok, _ = cmd(robo, "PEGAR_DIRETO", casa)
+    ok, _ = cmd(robo, "PEGAR_DIRETO")
     if ok:
-        if cor == "PRETO" and USAR_GARRA:       # o A nao tinha visto cor: confere com o cubo na garra
+        if cor == "PRETO":                      # o A nao tinha visto cor: confere com o cubo na garra
             nova = ler_cor_frente(robo, casa)
             if nova in ("VERMELHO", "AMARELO", "VERDE", "AZUL", "MARROM"):
                 print("  o cubo na garra e %s (nao preto): leva na lixeira %s" % (nova, nova))
@@ -151,26 +130,11 @@ def pegar(robo, casa, cor):
     return ok
 
 
-def empilhar(robo, casa, cor):
-    """Com 1 cubo na garra, centrado em cima do cubo `cor` do chao: desce ate
-    encostar, solta em cima, pega os 2 e sobe. O do chao fica embaixo.
-    Devolve False se nao encostou (nao tinha cubo embaixo): a garra continua
-    com o cubo dela."""
-    ok, _ = cmd(robo, "EMPILHAR", casa)
-    GARRA["erguida"] = True
-    if ok:
-        GARRA["cubos"] = [cor] + GARRA["cubos"]
-    return ok
-
-
 def soltar(robo, pouco=False):
-    """Solta tudo por cima da lixeira: 1 cubo, ou a pilha de 2 da mesma cor. pouco=True
-    (ja tem cubo na lixeira): abre so o minimo para o cubo cair e sobe; a garra fica meio
-    aberta ate o abrir_toda (chamado depois da re, longe dos cubos)."""
-    if len(GARRA["cubos"]) > 1:
-        cmd(robo, "SOLTAR_PILHA")
-    else:
-        cmd(robo, "SOLTAR_POUCO" if pouco else "SOLTAR_ALTO")
+    """Solta o cubo por cima da lixeira. pouco=True (ja tem cubo na lixeira): abre so o
+    minimo para o cubo cair e sobe; a garra fica meio aberta ate o abrir_toda (chamado
+    depois da re, longe dos cubos)."""
+    cmd(robo, "SOLTAR_POUCO" if pouco else "SOLTAR_ALTO")
     GARRA["cubos"] = []
     GARRA["erguida"] = True
 
@@ -178,15 +142,6 @@ def soltar(robo, pouco=False):
 def abrir_toda(robo):
     """Abre a garra toda (depois do soltar pouco, com o robo ja longe da lixeira)."""
     cmd(robo, "ABRIR")
-
-
-def separar(robo):
-    """Pilha de cores diferentes: solta os 2 na lixeira do cubo de baixo e pega de
-    volta o de cima. Depois a garra fica so com o de cima."""
-    ok, _ = cmd(robo, "SEPARAR")
-    GARRA["cubos"] = GARRA["cubos"][1:] if ok else []
-    GARRA["erguida"] = True
-    return ok
 
 
 def sinalizar(robo):
