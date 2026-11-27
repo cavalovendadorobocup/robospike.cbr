@@ -22,6 +22,7 @@ RE_AZUL = ("re", RE_AZUL_MM)          # viu o azul no inicio: da uma re
 GIRO_90 = ("giro", 90)
 GIRO_90_SUAVE = ("giro", 90, True)     # logo apos o amarelo: mais devagar
 ESQUADRA_AMARELO = ("esquadrar", AMARELO)  # borda verde/amarelo e paralela as lixeiras
+ESQUADRA_AZUL = ("esquadrar_azul",)       # largada: enquadra na linha azul (1a linha) antes de girar
 ESQUADRA_VERMELHO_PARTIDA = ("esquadrar_partida", VERMELHO)  # comecou vendo o vermelho
 ESQUADRA_AMARELO_PARTIDA = ("esquadrar_partida", AMARELO)    # comecou vendo o amarelo
 AJUSTA_LIXEIRAS = ("ajustar_lixeiras",)  # chega perto delas pelo E e alinha na borda amarelo;verde
@@ -32,7 +33,8 @@ ENCERRAR = ("encerrar",)
 # Fora da tabela: VERDE/PRETO/BRANCO/TRANSICAO seguem em frente; o resto freia.
 REGRAS = {
     # azul no inicio: re, gira para Leste e vai direto ao amarelo
-    (BUSCANDO_REFERENCIA, AZUL): ((RE_AZUL, GIRO_90), BUSCANDO_AMARELO),   # sem esquadro (27/11)
+    # 28/11 (pedido): enquadra na 1a linha (azul), da a re e gira para ir as lixeiras
+    (BUSCANDO_REFERENCIA, AZUL): ((ESQUADRA_AZUL, RE_AZUL, GIRO_90), BUSCANDO_AMARELO),
     (BUSCANDO_REFERENCIA, AMARELO): ((ESQUADRA_AMARELO_PARTIDA, GIRO_180), BUSCANDO_AZUL),
     (BUSCANDO_REFERENCIA, VERMELHO): ((ESQUADRA_VERMELHO_PARTIDA, SAIR, GIRO_90), BUSCANDO_COR),
 
@@ -40,7 +42,7 @@ REGRAS = {
     (BUSCANDO_COR, AMARELO): ((ESQUADRA_AMARELO, GIRO_90_SUAVE, AJUSTA_LIXEIRAS), BUSCANDO_OESTE),
     (BUSCANDO_COR, VERMELHO): ((SAIR, GIRO_90), BUSCANDO_COR),
 
-    (BUSCANDO_AZUL, AZUL): ((RE_AZUL, GIRO_90), BUSCANDO_AMARELO),         # sem esquadro (27/11)
+    (BUSCANDO_AZUL, AZUL): ((ESQUADRA_AZUL, RE_AZUL, GIRO_90), BUSCANDO_AMARELO),
     (BUSCANDO_AZUL, AMARELO): ((), BUSCANDO_AZUL),
     (BUSCANDO_AZUL, VERMELHO): ((SAIR, GIRO_90), BUSCANDO_COR),
 
@@ -166,6 +168,8 @@ def _executar_passos(robo, passos):
             print("passo:", passo[0], passo[1:], "| alvo %.1f rumo %.1f" % (robo.alvo, robo.rumo()))
         if passo[0] == "giro":
             robo.girar(passo[1], len(passo) > 2 and passo[2])
+        elif passo[0] == "esquadrar_azul":
+            robo.esquadrar_na_borda(AZUL, VERDE)
         elif passo[0] == "esquadrar_partida":
             if ESQUADRAR_NA_PARTIDA:
                 robo.esquadrar_na_borda(passo[1], VERDE)
