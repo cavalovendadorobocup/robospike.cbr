@@ -16,6 +16,9 @@
 #   3. Com cubo no fim da rua: entrega (tudo e entregue antes de voltar para a
 #      cidade). Depois volta na rua so para buscar os anotados, um por viagem.
 #      No verde, anda de lado ate a proxima rua. Faz as 5 ruas, ate o outro vermelho.
+#   CUBO REPOSTO (caiu/errou a lixeira: o juiz o devolve a casa de onde saiu): voltando pela
+#      rua, o A confere cada casa de onde ja pegou; reposto = pega e entrega UMA vez; reposto
+#      de novo = nao tenta mais e para antes dele (nao atropela).
 # Entrega: vai direto na lixeira da cor (contada na rota). Pilha de 2 cores:
 # solta na lixeira do cubo de baixo, pega de volta o de cima e leva na dele.
 # Andar de lado SO na area verde (na cidade derruba os cubos).
@@ -423,6 +426,32 @@ def coletar(robo):
         return slot
 
     soltos = {}               # lixeira (y) -> quantos cubos ja foram soltos nela
+    pegos = {}                # casa da rua -> quantas vezes pegou um cubo ali
+    trava = {}                # rua -> x do cubo reposto que ficou (nao tenta de novo)
+
+    def voltar_pela_rua(x, rua):
+        """Anda na rua (virado para LESTE) ate x. Antes de cada casa de onde ja pegou um
+        cubo, le com o A: o juiz repoe ali o cubo que caiu/errou a lixeira. Reposto: pega
+        e entrega (UMA vez so). De novo: para antes dele. Devolve False se parou."""
+        for cx in CASAS_RUA_X:
+            casa = (cx, rua)
+            x_ler = cx - DIST_CENTRO_GARRA_MM - RECUO_PEGAR_MM
+            if casa not in pegos or x_ler < pose.x - 1 or cx - 25 - ALCANCE_FRENTE_MM > x:
+                continue
+            nome = nome_casa(cx, rua)
+            passo("confere %s (cubo reposto?)" % nome, mover, robo, pose, x_ler, rua)
+            cor = ler_cubo(robo, pose, casa)
+            if cor == "NADA":
+                continue
+            if pegos[casa] < 2 and cor in CORES_CUBO:
+                print("  %s: cubo REPOSTO (%s): pega de novo" % (nome, cor))
+                if pegar_ou_empilhar(casa, cor) and rua not in trava:
+                    continue
+            print("  %s: cubo reposto de novo: NAO tenta mais" % nome)
+            trava[rua] = cx
+            return False
+        passo("volta ate x=%d" % x, mover, robo, pose, x, rua)
+        return True
 
     def entregar(voltar=True):
         """Gira para o Ecoponto e entrega o que esta na garra, direto na lixeira da
@@ -499,7 +528,14 @@ def coletar(robo):
         passo("re ate o ponto de giro", mover, robo, pose, X_GIRO, volta[1])
         passo("vira para a cidade", girar_para, robo, pose, LESTE)
         passo("esquadra na linha azul", esquadrar_na_azul, robo, pose)
-        passo("volta ate x=%d" % volta[0], mover, robo, pose, volta[0], volta[1])
+        if volta[1] in RUAS_COLETA:
+            if not voltar_pela_rua(volta[0], volta[1]):
+                if volta[2] == pose.d:
+                    return                       # a ida ve a trava e encerra a rua
+                passo("recua do cubo antes de girar", mover, robo, pose,
+                      pose.x - RECUO_ANTES_DE_GIRAR_MM, pose.y)
+        else:
+            passo("volta ate x=%d" % volta[0], mover, robo, pose, volta[0], volta[1])
         passo("retoma a direcao " + NOMES_DIR[volta[2]], girar_para, robo, pose, volta[2])
 
     def decidir(casa, cor, fonte):
@@ -573,6 +609,7 @@ def coletar(robo):
                 if not passo("PEGAR (2a tentativa)", garra.pegar, robo, casa, cor):
                     print("  garra nao pegou o cubo %s: deixa ele" % nome)
                     return False
+            pegos[casa] = pegos.get(casa, 0) + 1         # o juiz pode repor o cubo aqui
             if not PEGAR_DOIS:
                 avanca_depois_de_pegar(casa)
                 entregar()                       # um cubo por viagem
@@ -602,6 +639,8 @@ def coletar(robo):
                 continue
             if d == "fica" or not pegar_ou_empilhar(casa, cor):
                 return cx                                # o cubo continua na rua
+            if rua in trava:                             # voltando, achou cubo reposto que ficou
+                return trava[rua]
         fim = fim_da_rua(rua)
         if fim > pose.x:
             passo("reto ate o fim da rua x=%d" % fim, mover, robo, pose, fim, rua)
@@ -758,6 +797,8 @@ def coletar(robo):
         fim = fim_da_rua(rua)
         for vx, y_casa, cor in anotados:
             nome = nome_casa(vx, y_casa)
+            if rua in trava:
+                bloqueio = trava[rua] if bloqueio is None else min(bloqueio, trava[rua])
             if bloqueio is not None and vx + ALCANCE_FRENTE_MM + FOLGA_CUBO_MM + 25 > bloqueio:
                 print("  %s: bloqueado em x=%d" % (nome, bloqueio))
                 continue
@@ -770,12 +811,17 @@ def coletar(robo):
             passo("re ate o ponto de giro", mover, robo, pose, X_GIRO, rua)
             passo("vira para a cidade", girar_para, robo, pose, LESTE)
             passo("esquadra na linha azul", esquadrar_na_azul, robo, pose)
-            if vx > fim:
-                # D3/E3: de frente a garra chegaria na casa do adversario em x=0 -> vai ate o
-                # fim da rua, vira para o Ecoponto e volta de re ate a transversal
-                passo("vai ate o fim da rua x=%d" % fim, mover, robo, pose, fim, rua)
+            # pela rua conferindo as casas de onde ja pegou cubo (o juiz pode ter reposto)
+            if not voltar_pela_rua(min(vx, fim), rua):
+                passo("recua do cubo antes de girar", mover, robo, pose,
+                      pose.x - RECUO_ANTES_DE_GIRAR_MM, rua)
                 passo("vira para o Ecoponto", girar_para, robo, pose, OESTE)
-            passo("vai ate a transversal x=%d" % vx, mover, robo, pose, vx, rua)
+                return
+            if vx > fim:
+                # D3/E3: de frente a garra chegaria na casa do adversario em x=0 -> foi ate o
+                # fim da rua, vira para o Ecoponto e volta de re ate a transversal
+                passo("vira para o Ecoponto", girar_para, robo, pose, OESTE)
+                passo("vai ate a transversal x=%d" % vx, mover, robo, pose, vx, rua)
             pegar_na_transversal(vx, rua, y_casa, cor, anotado=True)
             if garra.GARRA["cubos"]:
                 entregar(voltar=False)
