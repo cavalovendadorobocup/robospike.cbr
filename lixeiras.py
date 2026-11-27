@@ -20,6 +20,7 @@ PROVAVEL = {}       # cor -> y de uma lixeira que o F nao leu mas e provavel (pr
 CONFIAVEL = [False] # achou as 5 lixeiras: cores pela ordem conhecida
 CONHECIDAS = [False] # sabe com certeza quais lixeiras EXISTEM (cor sem lixeira = nao mexe)
 ACHADAS = []        # y de todas as lixeiras achadas (com ou sem cor)
+MEIO = {}           # y da lixeira (do mapa) -> y do MEIO medido na passagem (onde soltar)
 HSV_POR_COR = {}    # cor -> (h, s, v) mediano que o F mediu (so na calibracao)
 FAIXA_POR_COR = {}  # cor -> (h1, h2, s1, s2, v1, v2) para o HSV_F (so na calibracao)
 
@@ -319,8 +320,16 @@ def contar():
     ACHADAS.sort()
     print("  posicao %s" % modo)
     for i in range(len(grupos)):
-        print("  LIXEIRA %d | y = %5d (andou: %5d) | %-9s| F leu: %s | HSV: %s" % (
-            i + 1, slots[i], estimado[i], cor_de[i], votos[i], hsv[i]))
+        # MEIO medido: do 1o ao ultimo ponto em que o F leu a cor dela (nada -> cor -> nada);
+        # sem cor lida (ex.: a preta), o meio do trecho em que o E viu a lixeira
+        g = grupos[i]
+        idx = [k for k in range(g[0], g[1] + 1) if CORES_GARRA[_c[k]] == cor_de[i]]
+        meio = estimado[i]
+        if len(idx) >= MIN_VOTOS_COR:
+            meio = y_fim - p_fim + (_p[idx[0]] + _p[idx[-1]]) / 2 + SENSOR_LATERAL_X_MM
+        MEIO[slots[i]] = meio
+        print("  LIXEIRA %d | y = %5d (meio medido %5d) | %-9s| F leu: %s | HSV: %s" % (
+            i + 1, slots[i], meio, cor_de[i], votos[i], hsv[i]))
         if calibrando:
             if hsv[i] is not None:
                 HSV_POR_COR[cor_de[i]] = hsv[i]

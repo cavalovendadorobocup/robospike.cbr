@@ -242,7 +242,7 @@ def esquadrar_na_azul(robo, pose):
         print("  (passadas %.1f e %.1f: vale a 2a)" % (
             norm180(rumos[0] - alvo_antes), corr))
     # PRIMEIRO PONTO: o 1o esquadro confiavel na linha azul fixa o rumo da arena; os outros
-    # acertam a POSICAO e corrigem so METADE da deriva do giroscopio (se forem confiaveis)
+    # acertam a POSICAO e corrigem so ESQUADRO_DERIVA_FILTRO do erro (o esquadro tem ruido)
     duplo = len(rumos) == 2 and abs(norm180(rumos[1] - rumos[0])) <= ESQUADRO_PASSADAS_IGUAIS
     confiavel = duplo and abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS
     if not _PRIMEIRO_PONTO[0] and confiavel:
@@ -252,14 +252,14 @@ def esquadrar_na_azul(robo, pose):
         robo.alvo = rumos[-1]
         print("  PRIMEIRO PONTO na linha azul (%+.1f)" % corr)
     else:
-        # METADE do que mediu: um esquadro so erra ~1,5 grau para cada lado (28/11: zerando
-        # o rumo inteiro ele pulou -1,8 e +1,3 na mesma rua); metade + metade acompanha a
-        # deriva. 2 passadas iguais valem ate 20 graus (sem o teto de 4 que deixava fugir)
+        # PARTE do que mediu: um esquadro erra ~1,5 a 2,5 graus para cada lado (28/11: -1,8 e
+        # +1,3 na mesma rua); aos poucos acompanha a deriva. 2 passadas iguais valem ate 20
+        # graus (sem o teto de 4 que deixava a deriva fugir)
         f = ESQUADRO_DERIVA_FILTRO if (duplo or abs(corr) <= ESQUADRO_CONFIAVEL_GRAUS) else 0.0
         if _RUMO_LESTE[0] is not None:
             _RUMO_LESTE[0] += f * corr
         robo.alvo = alvo_antes + f * corr
-        print("  rumo da arena %+.1f (metade do esquadro)" % (f * corr))
+        print("  rumo da arena %+.1f (parte do esquadro)" % (f * corr))
     robo.alinhar_fino(25, parar_no_vermelho=False)
     falta = DESVIO_ESQUERDA_MM - pose.desvio
     if abs(falta) >= 1:
@@ -471,10 +471,8 @@ def coletar(robo):
         return True
 
     def entregar(voltar=True):
-        """Gira para o Ecoponto e entrega o que esta na garra, direto na lixeira da
-        cor. Pilha da mesma cor: solta os 2 juntos. Pilha de cores diferentes:
-        solta na lixeira do cubo de baixo, pega de volta o de cima e leva na dele.
-        Com voltar=True, volta depois para onde estava na cidade."""
+        """Gira para o Ecoponto e entrega o cubo da garra, direto na lixeira da cor, em
+        volta do meio medido dela. Com voltar=True, volta depois para onde estava."""
         volta = (pose.x, pose.y, pose.d)
         print("  -> ENTREGA de %s" % " + ".join(garra.GARRA["cubos"]))
         passo("vira para o Ecoponto", girar_para, robo, pose, OESTE)
@@ -488,10 +486,12 @@ def coletar(robo):
                 continue
             n_ja = soltos.get(slot, 0)                   # cubos ja soltos nesta lixeira
             soltos[slot] = n_ja + 1
-            y_solta = slot + LUGARES_NA_LIXEIRA_MM[n_ja % len(LUGARES_NA_LIXEIRA_MM)]
-            if n_ja:
-                print("  ja tem %d cubo(s) ali: solta a %+d mm" % (
-                    n_ja, y_solta - slot))
+            # o MEIO medido da lixeira na passagem (onde o F viu a cor dela), se bater com o mapa
+            meio = lixeiras.MEIO.get(slot)
+            base = int(meio) if meio is not None and abs(meio - slot) <= MEIO_MAX_DESVIO_MM else slot
+            y_solta = base + LUGARES_NA_LIXEIRA_MM[n_ja % len(LUGARES_NA_LIXEIRA_MM)]
+            print("  lixeira y=%d (meio medido %d): %d-o cubo a %+d mm do meio" % (
+                slot, base, n_ja + 1, y_solta - base))
             if pose.y != y_solta:
                 passo("de lado ate a lixeira y=%d" % y_solta, mover, robo, pose, X_LATERAL, y_solta)
             achou, andou = False, 0
@@ -677,8 +677,9 @@ def coletar(robo):
         y_giro = y_casa + DIST_GIRO_TRANSVERSAL_MM       # longe do cubo: o giro nao acerta nele
         print("  PONTO PRINCIPAL (%d, %d) -> %s" % (
             ponto[0], ponto[1], nome))
-        passo("se afasta do cubo %d mm (de lado) antes de girar" % (y_giro - pose.y),
-              mover, robo, pose, vx, y_giro)
+        if abs(y_giro - pose.y) >= 1:            # (28/11: com DIST_GIRO 150 gira no meio da rua)
+            passo("se afasta do cubo %d mm (de lado) antes de girar" % (y_giro - pose.y),
+                  mover, robo, pose, vx, y_giro)
         passo("gira para o cubo", girar_para, robo, pose, SUL)
         a, b = robo.ler_ab()
         if a == "PRETO" and b == "PRETO":

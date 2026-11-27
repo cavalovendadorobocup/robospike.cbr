@@ -245,7 +245,9 @@ AVANCO_DEPOIS_PEGAR_MAX_MM = 220  # nunca anda mais que isso (nao chega no cubo 
 AVANCO_DEPOIS_PEGAR_MM = 70    # pegou: anda 7 cm para frente, gira 180 e vai ao Ecoponto (era 90)
 AVANCO_PEGAR_MM = 15           # depois de descer, avanca isso e fecha (era 20: fecha 5 mm mais longe)
 VEL_APROX_PEGAR = 60
-PROCURAR_CUBO_MM = 60          # o A nao viu nada: avanca devagar ate isso procurando o cubo
+PROCURAR_CUBO_MM = 32          # o A nao viu nada: avanca devagar ate isso procurando o cubo.
+                               # 28/11: 60 -> 32. Os cubos apareceram sempre a 22..28 mm; o PRETO
+                               # quase nao aparece para o A e com 60 a garra o empurrava ~4 cm
 VEL_PROCURA_CUBO = 70          # deg/s (devagar: para antes de encostar)
 GUIAR_AZUL_NA_VOLTA = True     # atravessando a linha azul: corrige a posicao por ela
 TOL_AZUL_MM = 150              # (corrige erros grandes: rodas patinando)
@@ -254,8 +256,10 @@ NAO_PEGAR_COM_BRANCO_AO_LADO = True # transversal: cubo com um BRANCO na transve
                                # mesma linha) -> abandona (risco de bater no branco = perde pontos).
                                # Antes de pegar, o E/F ja olha a transversal seguinte para saber
 SINALIZAR_SEM_LIXEIRA = True   # com TODAS as lixeiras lidas: cubo de cor sem lixeira -> apita e nao pega
-DIST_GIRO_TRANSVERSAL_MM = 200 # transversal: gira com o centro a 20 cm do cubo (afasta so 5 cm de lado:
-                               # com 9 cm as rodas pegavam no vermelho na rua de cima)
+DIST_GIRO_TRANSVERSAL_MM = 150 # transversal: gira com o centro a isso do cubo. 28/11: 200 -> 150 = gira
+                               # NO MEIO DA RUA, sem o deslize de 5 cm de lado antes (o robo batia no
+                               # cubo da transversal do outro lado da rua). A garra passa alta
+
 ASSENTAR_NA_LINHA_MM = 40      # voltando de lado para a rua: procura a linha preta ate isso
 SAIR_DA_RUA_MM = 25            # 28/11: virado para o cubo da transversal com os DOIS sensores no
                                # preto (linha da rua): anda isso antes de procurar a da transversal
@@ -315,8 +319,9 @@ CURTO_ESCURO = 0.55            # "linha" = mais escuro que 55% do branco lido no
 # Mais de um cubo na mesma lixeira: cada um e solto num lugar diferente ao longo dela (y).
 # A lixeira tem ~16 cm: o 1o cubo vai 3 cm para um lado e o 2o 3 cm para o outro.
 # (era 0, -45: o 1o no meio e o 2o a 5 mm dele -> a garra derrubava o 1o)
-LUGARES_NA_LIXEIRA_MM = (15, -40, 0)   # 28/11: era (40, -40, 0) e (30, -30, 0): caia na PONTA.
-                               # O 1o (o mais comum) quase no meio; o 2o do outro lado, 0,5 cm do 1o
+LUGARES_NA_LIXEIRA_MM = (28, -28, 0)   # a partir do MEIO MEDIDO da lixeira: os 2 cubos um de cada
+                               # lado do meio, 0,6 cm entre eles (28/11; antes era a partir do mapa)
+MEIO_MAX_DESVIO_MM = 60        # meio medido mais longe que isso do mapa = leitura ruim: usa o mapa
 RE_ANTES_DE_SOLTAR_MM = 8      # chegou na lixeira: da uma re de milimetros e so entao solta
 # Chegar na lixeira pela divisa verde;amarelo (medida: a lixeira fica a 12 cm dela). O robo
 # anda devagar ate o A/B ver o amarelo e dali anda o que falta: no fim (depois da re) o

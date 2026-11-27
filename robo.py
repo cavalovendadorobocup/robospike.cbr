@@ -674,9 +674,9 @@ class Robo:
         if na_borda(a, b):
             print("  borda: ja nela")
             return True
-        if a == VERDE and b == VERDE:            # os DOIS no verde: longe -> (28/11: voltou a ser
-                                                 # so assim; com "B no verde" o A lendo errado
-                                                 # vai para as lixeiras (pouco: nao bate)
+        if a == VERDE and b == VERDE:            # os DOIS no verde: longe -> vai para as lixeiras
+                                                 # (pouco: nao bate). So com os dois: com o A lendo
+                                                 # outra coisa ele ia para as caixas (28/11)
             achou, andou = self.lateral_ate_borda(-1, na_borda, BORDA_PERTO_MAX_MM, VEL_BORDAS)
             lado = "dentro"
         else:                                    # B fora do verde: perto demais, se afasta
