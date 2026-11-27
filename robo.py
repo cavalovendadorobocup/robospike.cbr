@@ -423,6 +423,14 @@ class Robo:
                 raise ParadaSegura("vermelho na reta")
             if self.ao_andar is not None:        # ex.: o E olhando as transversais andando
                 self.ao_andar(sinal * (self.progresso_mm() - inicio))
+            if seguir_linha and lim is None:
+                # a reta comecou em cima do cruzamento (as casas param com os sensores logo
+                # depois da linha vertical): segue a linha assim que os dois virem o branco
+                # dos lados dela (antes ficava SEM seguir a reta inteira e o robo entortava)
+                cl = max(va, vb)
+                if cl >= 30 and min(va, vb) >= cl * CURTO_ESCURO:
+                    claro = cl
+                    lim = cl * CURTO_ESCURO
             restante = alvo_mm - sinal * (self.progresso_mm() - inicio)
             if restante <= 0:
                 break

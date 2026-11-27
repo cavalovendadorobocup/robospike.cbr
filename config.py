@@ -77,7 +77,9 @@ RE_AZUL_MM = 50                # viu o azul no inicio: re de 5 cm antes de girar
 # Distancia das lixeiras no trecho Oeste, medida pelo E (nao depende de onde o robo comecou):
 # depois do giro no amarelo, chega devagar ate o E marcar E_PARAR_MM e desliza mais CHEGAR_MAIS_MM.
 E_PARAR_MM = 41               # chega devagar ate o E marcar isto (o E nao mede menos de ~40)
-CHEGAR_MAIS_MM = 10            # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
+CHEGAR_MAIS_MM = 0             # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
+                               # 28/11 (pedido): ~2 cm entre a lateral e as caixas = para quando o E
+                               # marca 41 (com 5 ficava ~1,5 cm e com 20 colado: ~1 mm por mm)
                                # 28/11: 13 -> 10 (com 13 o E marcou o minimo a passagem toda e o robo
                                # bateu na lixeira VERMELHA, a ultima)
                                # maior = mais perto das caixas. 27/11: 20 passou COLADO -> 5 (~1,5 cm)
@@ -92,17 +94,21 @@ ESQUADRAR_NO_AMARELO = True    # antes de girar para as lixeiras: esquadra na bo
 MANTER_LINHA_OESTE = True
 # O E na passagem: a cada lixeira mede (so leituras firmes) e corrige linha e rumo.
 # O E nao mede menos de ~40 mm: o alvo tem de ser mensuravel (44 = o mais perto).
-E_NA_PASSAGEM = True           # o E corrige o rumo se o robo se afastar das lixeiras
-                               # (27/11: com False andou torto e saiu do percurso depois da 2a)
+E_NA_PASSAGEM = False          # 28/11 (pedido): passa RETO pelo ponto 0 (rumo do esquadro no amarelo +
+                               # linha das rodas), sem o E mexer no caminho (as correcoes entortavam).
+                               # (27/11: com False saiu do percurso -- mas era antes do esquadro no amarelo)
 FIM_PASSAGEM_TOL_MM = 3        # fim da passagem: mais fora que isso da linha do comeco -> volta
 # 27/11 (pedido): antes da passagem, PARADO, se alinha na borda amarelo;verde (A no amarelo,
 # B no verde); essa posicao e o PONTO PRINCIPAL e o robo passa RETO por ela ate o vermelho.
-ALINHAR_BORDA_LIXEIRAS = True
-BORDA_A_NA_PASSAGEM = True     # 28/11: na passagem, se o A sair do amarelo (robo se afastando das
-                               # lixeiras) desliza de volta para elas -> mesma distancia de todas
+ALINHAR_BORDA_LIXEIRAS = True  # 28/11: confirmado no ler_chao (robo como na passagem): o sensor do
+                               # lado das lixeiras e o A -> A no AMARELO e B no VERDE = ~2 cm delas
+BORDA_A_NA_PASSAGEM = False    # na passagem, se o A sair do amarelo desliza de volta para as lixeiras.
+                               # 28/11: desligado (pedido: reto pelo ponto 0, sem correcoes no caminho)
 BORDA_A_PASSO_MM = 0.5         # por ciclo (25 ms) com o A no verde
 BORDA_A_MAX_MM = 30            # no maximo isso mais perto que o ponto principal (nao bate)
-BORDA_PERTO_MAX_MM = 25        # os dois no verde: desliza no maximo isso para as lixeiras
+BORDA_PERTO_MAX_MM = 0         # os dois no verde: desliza no maximo isso para as lixeiras. 28/11: 25 -> 0:
+                               # o E ja para a ~2 cm (E = 41) e a borda puxava mais 20 mm para dentro
+                               # ("borda: 20 mm dentro"), colando nas caixas. So se afasta, se perto
 BORDA_LONGE_MAX_MM = 40        # B fora do verde: desliza no maximo isso para fora
 ALVO_E_PASSAGEM = 22            # 1,5 cm: o E marca o minimo (40) e nao mexe; so puxa de volta
                                # se o robo se afastar a ponto do E voltar a medir
@@ -238,11 +244,11 @@ Y_VERMELHO_OESTE = 730
 RECUO_DESCER_MM = 25           # depois de ler a cor: recua isso, desce a garra aberta e volta
                                # (nunca desce a garra em cima do cubo)
 RECUO_PEGAR_MM = 20            # le a cor e desce a garra com o cubo 20 mm mais longe
-GIRAR_NA_ENCRUZILHADA = True   # 27/11 (pedido): pegou na rua -> o centro vai para a encruzilhada
-                               # logo atras da casa (rua x transversal) e gira 180 ali. Vale mais
-                               # que GIRAR_EM_CIMA_DA_CASA e AVANCO_DEPOIS_PEGAR_MM
+GIRAR_NA_ENCRUZILHADA = False  # pegou na rua -> o centro ia para a encruzilhada atras da casa (as
+                               # vezes de RE) antes de girar 180. 28/11 (pedido): desligado -> pega,
+                               # gira ali mesmo e segue para o Ecoponto
 AVANCO_DEPOIS_PEGAR_MAX_MM = 220  # nunca anda mais que isso (nao chega no cubo da proxima casa)
-AVANCO_DEPOIS_PEGAR_MM = 70    # pegou: anda 7 cm para frente, gira 180 e vai ao Ecoponto (era 90)
+AVANCO_DEPOIS_PEGAR_MM = 0     # pegou: anda isso antes de girar 180 (28/11: 0 = so gira e segue)
 AVANCO_PEGAR_MM = 15           # depois de descer, avanca isso e fecha (era 20: fecha 5 mm mais longe)
 VEL_APROX_PEGAR = 60
 PROCURAR_CUBO_MM = 32          # o A nao viu nada: avanca devagar ate isso procurando o cubo.
@@ -319,8 +325,9 @@ CURTO_ESCURO = 0.55            # "linha" = mais escuro que 55% do branco lido no
 # Mais de um cubo na mesma lixeira: cada um e solto num lugar diferente ao longo dela (y).
 # A lixeira tem ~16 cm: o 1o cubo vai 3 cm para um lado e o 2o 3 cm para o outro.
 # (era 0, -45: o 1o no meio e o 2o a 5 mm dele -> a garra derrubava o 1o)
-LUGARES_NA_LIXEIRA_MM = (28, -28, 0)   # a partir do MEIO MEDIDO da lixeira: os 2 cubos um de cada
-                               # lado do meio, 0,6 cm entre eles (28/11; antes era a partir do mapa)
+LUGARES_NA_LIXEIRA_MM = (36, -36, 0)   # a partir do MEIO MEDIDO da lixeira: os 2 cubos um de cada
+                               # lado do meio. 28/11: +-28 -> +-36 (pedido: o 2o caia em cima do 1o):
+                               # 2,2 cm entre os dois e ~2 cm ate a ponta da lixeira (16 cm)
 MEIO_MAX_DESVIO_MM = 60        # meio medido mais longe que isso do mapa = leitura ruim: usa o mapa
 RE_ANTES_DE_SOLTAR_MM = 8      # chegou na lixeira: da uma re de milimetros e so entao solta
 # Chegar na lixeira pela divisa verde;amarelo (medida: a lixeira fica a 12 cm dela). O robo

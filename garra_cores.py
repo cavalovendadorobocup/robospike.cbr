@@ -34,7 +34,9 @@ HSV_F = (
     # 27/11 tarde: passagem leu azul (204, 90, 5..7), vermelho (343, 90, 2..4), verde (162, 78, 4..7),
     # amarelo (49, 69, 20..25); o vazio le V 0..1 -> V minimo 3 (amarelo 15)
     ("VERMELHO", 336, 353, 78, 100, 3, 100),    # (344, 89, 25)
-    ("AMARELO", 40, 58, 59, 100, 15, 100),      # (49, 70, 44)
+    ("AMARELO", 40, 58, 59, 100, 8, 100),       # (49, 70, 44). 28/11: V min 15 -> 8: a lixeira
+                                                # amarela leu (44..51, 67..72, 10..14) = NADA e o
+                                                # robo achou que era a PRETA (por eliminacao)
     ("VERDE", 155, 171, 70, 100, 3, 100),       # (163, 80, 25); o "nada" le (168..180, 51..66, 7)
     ("AZUL", 199, 216, 82, 100, 3, 100),        # (207, 92, 36)
     # 28/11: na passagem a lixeira PRETA leu (180..210, 26, 7) e a MARROM (345..10, 19..26, 14..17):
@@ -68,8 +70,13 @@ E_PERTO_MM = 120               # o E ve a lixeira/cubo do lado (sem nada ele mar
 #   azul (224, 88, 2) (220, 93, 15)   amarelo (40, 78, 7) v 2..18, (46, 75, 8)
 #   vermelho (342, 91, 4) (348, 91, 2)
 #   -> o amarelo agora le V 7..8: o V minimo dele desceu de 13 para 3 (com 13 lia NADA)
+# CALIBRADO 28/11 (calibrar_cubos.py), medianas: branco (208, 11, 53)  vermelho (348, 91, 10)
+#   amarelo (50, 75, 33)  verde (158, 78, 13)  azul (208, 91, 22)  marrom (10, 36, 7)
+#   -> todas as cores cabem nas faixas abaixo, MENOS o branco: com S ate 10 ele lia NADA
+#   (= INCERTA, o cubo branco da A4). Branco: S ate 18 e V a partir de 30 (a calibracao
+#   sugeriu V 18, mas assim 29 leituras do cubo sem cor/preto viravam BRANCO).
 HSV_A = (
-    ("BRANCO",   0,   360,  0,  10,  35, 100),  # brilho alto + saturacao baixa = so branco real
+    ("BRANCO",   0,   360,  0,  18,  30, 100),  # brilho alto + saturacao baixa = so branco real
     ("PRETO",    180, 290,  15, 65,  1,  5),    # preto real tem tom azulado escuro (ex: 240, 36, 1) e V <= 5
     # 28/11: era (325, 25, 40..): o MARROM (10, 43..68, 1..5) caia aqui antes de chegar na
     # linha dele e ia para a lixeira VERMELHA. Vermelho medido: H 342..356, S 85..93.
