@@ -106,9 +106,9 @@ BORDA_A_NA_PASSAGEM = False    # na passagem, se o A sair do amarelo desliza de 
                                # 28/11: desligado (pedido: reto pelo ponto 0, sem correcoes no caminho)
 BORDA_A_PASSO_MM = 0.5         # por ciclo (25 ms) com o A no verde
 BORDA_A_MAX_MM = 30            # no maximo isso mais perto que o ponto principal (nao bate)
-BORDA_PERTO_MAX_MM = 0         # os dois no verde: desliza no maximo isso para as lixeiras. 28/11: 25 -> 0:
-                               # o E ja para a ~2 cm (E = 41) e a borda puxava mais 20 mm para dentro
-                               # ("borda: 20 mm dentro"), colando nas caixas. So se afasta, se perto
+BORDA_PERTO_MAX_MM = 40        # os dois no verde: desliza de lado para as lixeiras ate o A ficar no
+                               # AMARELO e o B no VERDE (no maximo isso). 28/11 (pedido): 0 -> 40 -- o
+                               # robo TEM de ficar com um sensor no amarelo e o outro no verde
 BORDA_LONGE_MAX_MM = 40        # B fora do verde: desliza no maximo isso para fora
 ALVO_E_PASSAGEM = 22            # 1,5 cm: o E marca o minimo (40) e nao mexe; so puxa de volta
                                # se o robo se afastar a ponto do E voltar a medir
