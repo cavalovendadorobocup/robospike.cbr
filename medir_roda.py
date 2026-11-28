@@ -25,7 +25,7 @@ from pybricks.pupdevices import Motor, ColorSensor
 from pybricks.parameters import Port, Direction, Button, Color, Axis
 from pybricks.tools import wait, StopWatch
 
-MODO = "lateralpybricksdev run ble --name "HubGripper" garra_servidor.py"            # "voltas" | "linhas" | "lateral"
+MODO = "lateral"            # "voltas" | "linhas" | "lateral"
 DIST_LINHAS_MM = 300       # distancia medida entre as duas fitas (borda a borda)
 VOLTAS = 5
 DIAMETRO_ATUAL_MM = 64.3   # medido: 5 voltas = 1010 mm
