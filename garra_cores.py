@@ -125,22 +125,24 @@ def cor_frente(hsv):
 # Medido 26/11 (cada modo separado): vazio refl 0 / amb 2; preto refl 2 / amb 0;
 # branco refl 40..50 / amb 0..1.
 PB_POR_REFLEXAO = True
-REFL_BRANCO_MIN = 4        # 28/11: era 999 (desligado). Na arena o cubo BRANCO leu INCERTA 3 vezes
+REFL_BRANCO_MIN = 14       # 28/11: era 999 (desligado). Na arena o cubo BRANCO leu INCERTA 3 vezes
                            # pelo HSV (A4): pela reflexao o branco da 40..50 (preto 1..4, vazio 0)
 REFL_BRANCO_MAX = 999
-REFL_PRETO_MIN = 0         # no teste: preto deu 1..4 (vazio deu 0)
+REFL_PRETO_MIN = 1         # no teste: preto deu 1..4 (vazio deu 0)
 REFL_PRETO_MAX = 8         # margem de seguranca acima do 4
-AMB_PRETO_MAX = 0          # no teste: preto tapou a luz para 0.0..0.2 (vazio deu > 1.0)
+AMB_PRETO_MAX = 1          # no teste: preto tapou a luz para 0.0..0.2 (vazio deu > 1.0)
 
 
+# 29/11 tarde, recalibrado (sensor A): vazio refl 0 / amb 3; preto refl 2..7 / amb 0; branco refl 21..99
+# / amb 0 -> branco 14+, preto refl 1..8 com amb ate 1.
 # 29/11 calibrado na arena (calibrar_preto_branco.bat, sensor A): vazio refl 0 / amb 1; preto refl
 # 0..1 / amb 0; branco refl 6..24 / amb 0..1 -> branco pela reflexao (4+), preto pela luz ambiente (0).
 # Limites F (calibrar_preto_branco_F.bat 29/11): vazio refl 0 / amb 2; preto refl 0..2 / amb 0;
 # branco refl 7..42. O garra_servidor usa a reflexao no A (confirmar_cor) e no F (ler_lado).
 PB_POR_REFLEXAO_F = True
-REFL_BRANCO_MIN_F = 5
+REFL_BRANCO_MIN_F = 20
 REFL_BRANCO_MAX_F = 100
-REFL_PRETO_MIN_F = 0
+REFL_PRETO_MIN_F = 1
 AMB_PRETO_MAX_F = 0
 
 

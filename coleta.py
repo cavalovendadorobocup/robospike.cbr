@@ -347,6 +347,31 @@ def assentar_na_linha(robo):
         print("  linha no B: centrou")
 
 
+def centrar_na_linha(robo):
+    """Centra a linha preta ENTRE o A e o B medindo as duas bordas: desliza para a direita ate
+    o A encostar nela, depois para a esquerda ate o B encostar, e volta para o meio das duas
+    paradas. Nao depende de quanto os sensores ficam um do outro (o assentar_na_linha usa uma
+    conta fixa, CENTRAR_EXTRA_MM). Termina reto (alinhar_fino). Cruzamento (os dois no preto):
+    nao mexe."""
+    a, b = robo.ler_ab()
+    if a == "PRETO" and b == "PRETO":
+        return
+    if a != "PRETO" and b != "PRETO":
+        # 29/11: nenhum no preto: a linha pode estar longe (o giro tira o robo do lugar). Acha ela
+        # primeiro (ate 8 cm de cada lado) e so entao mede as bordas (antes desistia com 4 cm)
+        achar_preto_a_direita(robo)
+    ach1, _ = robo.lateral_ate_borda(1, lambda a, b: a == "PRETO", CENTRAR_MAX_MM, VEL_BORDAS)
+    l1 = robo.lado_mm()
+    ach2, _ = robo.lateral_ate_borda(-1, lambda a, b: b == "PRETO", 2 * CENTRAR_MAX_MM, VEL_BORDAS)
+    l2 = robo.lado_mm()
+    if not (ach1 and ach2):
+        print("  !! centrar: nao achou as 2 bordas da linha (%s/%s)" % (ach1, ach2))
+        robo.alinhar_fino(parar_no_vermelho=False)
+        return
+    robo.lateral((l1 + l2) / 2 - robo.lado_mm(), VEL_BORDAS)   # lateral e lado_mm: + = direita
+    print("  centrou na linha: %d mm entre as bordas" % abs(l1 - l2))
+
+
 def achar_preto_a_direita(robo, primeiro=1):
     """Depois de girar no cruzamento (para o cubo da transversal, ou de volta para a rua):
     desliza para um lado (primeiro: 1 = DIREITA do robo, -1 = esquerda) ate o A ou o B ver a
@@ -370,15 +395,15 @@ def achar_preto_a_direita(robo, primeiro=1):
     print("  !! sem linha preta dos 2 lados")
 
 
-def ler_cubo(robo, pose, casa):
+def ler_cubo(robo, pose, casa, procurar=PROCURAR_CUBO_MM):
     """Cor do cubo pelo A. INCERTA = tem alguma coisa na frente mas a cor nao bateu:
     chega mais perto e le de novo (ate 2 vezes); se continuar, devolve INCERTA e o
     robo NAO segue por cima (o cubo fica). O preto de perto e o branco um pouco mais
     longe leem quase igual: se der PRETO, chega 1 cm e le de novo."""
     cor = garra.ler_cor_frente(robo, casa)
-    if cor == "NADA" and PROCURAR_CUBO_MM > 0:
-        andou = procurar_na_frente(robo, pose, PROCURAR_CUBO_MM)
-        if andou < PROCURAR_CUBO_MM - 2:         # parou porque viu alguma coisa
+    if cor == "NADA" and procurar > 0:
+        andou = procurar_na_frente(robo, pose, procurar)
+        if andou < procurar - 2:                 # parou porque viu alguma coisa
             print("  o A viu algo a %d mm: le de novo" % andou)
             cor = garra.ler_cor_frente(robo, casa)
             if cor == "NADA":
@@ -723,33 +748,38 @@ def coletar(robo):
             # anda um pouco para os sensores sairem dela antes de procurar a transversal
             passo("sai da linha da rua", mover, robo, pose, vx, pose.y - SAIR_DA_RUA_MM)
         passo("de lado para a direita ate ver a linha preta", achar_preto_a_direita, robo)
-        passo("assenta na linha preta da transversal", assentar_na_linha, robo)
-        passo("vai de frente ate a posicao de ler o cubo", mover, robo, pose, vx,
-              y_casa + DIST_CENTRO_GARRA_MM + RECUO_PEGAR_MM)
-        y_ler = y_casa + DIST_CENTRO_GARRA_MM + RECUO_PEGAR_MM
-        a, b = robo.ler_ab()
-        if (a == "PRETO") != (b == "PRETO"):     # a linha saiu do meio no caminho: centra de novo
-            passo("centra de novo na linha da transversal", assentar_na_linha, robo)
-        lida = ler_cubo(robo, pose, casa)
-        pegou = False
-        if lida == "NADA" and PEGAR_PRETO_TRANSVERSAL:
-            # o E viu um cubo aqui, mas o A nao le nada: o cubo PRETO le como vazio (V ~1).
-            # Volta para a posicao de ler e tenta pegar; a garra confere se fechou em algo.
+        # 29/11 (pedido: SEM RE): le e pega com o cubo no meio da garra. Antes lia 2 cm mais longe e
+        # dava mais 2,5 cm de re antes de descer: a traseira (9 cm do centro) chegava na transversal
+        # do OUTRO lado da rua (o cubo de la comeca a 12,5 cm do meio da rua) e batia nele (branco)
+        y_ler = y_casa + DIST_CENTRO_GARRA_MM
+        passo("vai ate a posicao de ler o cubo", mover, robo, pose, vx, y_ler)
+        # (pedido: alinhado na linha para ler e pegar) mede as DUAS bordas da linha e para no meio
+        passo("centra na linha da transversal", centrar_na_linha, robo)
+        lida = ler_cubo(robo, pose, casa, PROCURAR_CUBO_TRANSV_MM)   # (procura so um pouco)
+        preto = lida == "NADA" and PEGAR_PRETO_TRANSVERSAL
+        if preto:
+            # o E viu um cubo aqui, mas o A nao le nada: o cubo PRETO le como vazio. Tenta pegar;
+            # a garra confere se fechou em algo
             print("  E viu cubo, A leu nada: PRETO? tenta pegar")
-            if abs(pose.y - y_ler) > 0.5:
-                passo("volta para a posicao de pegar", mover, robo, pose, vx, y_ler)
-            pegou = pegar_simples(casa, "PRETO")
-            if pegou:
-                decidir(casa, "PRETO", "E viu, A nada, a garra pegou")
-            else:
-                print("  a garra fechou vazia: nao tinha cubo em %s" % nome)
-            cor = None
+            cor = "PRETO"
         else:
             d = decidir(casa, lida, "sensor A")  # branco/sem lixeira: sinaliza e nao mexe
             cor = lida if d == "pegar" else None
+        pegou = False
         if cor is not None:
-            pegou = pegar_simples(casa, cor)
-        passo("re ate o ponto de giro", mover, robo, pose, vx, y_giro)
+            if abs(pose.y - y_ler) > 0.5:
+                passo("volta para a posicao de pegar", mover, robo, pose, vx, y_ler)
+            # a garra ABRE antes de descer: desce ali mesmo, em volta do cubo, avanca um pouco e pega
+            garra.pronta(robo)
+            robo.reta(AVANCO_PEGAR_TRANSV_MM, VEL_APROX_PEGAR)
+            pose.y += _FRENTE[pose.d][1] * AVANCO_PEGAR_TRANSV_MM
+            pegou = (passo("PEGAR", garra.pegar, robo, casa, cor) or
+                     passo("PEGAR (2a tentativa)", garra.pegar, robo, casa, cor))
+            if pegou and preto:
+                decidir(casa, "PRETO", "E viu, A nada, a garra pegou")
+            elif not pegou:
+                print("  a garra nao pegou o cubo %s" % nome)
+        passo("vai ao ponto de giro", mover, robo, pose, vx, y_giro)
         passo("gira de volta para o Ecoponto", girar_para, robo, pose, OESTE)
         passo("volta ao ponto principal (%d, %d)" % ponto, mover, robo, pose, ponto[0], ponto[1])
         # 29/11 (pedido: alinhar melhor na volta): o giro tira o robo do lugar; antes so assentava
@@ -894,7 +924,9 @@ def coletar(robo):
                 ir_olhando("re ate a transversal x=%d" % vx, x_ler)
             else:
                 ir_olhando("olha a transversal x=%d" % vx, x_ler)
-            dist, cor = lidas[vx] if vx in lidas else ler_t(vx)
+            # 29/11: leitura guardada (olhou esta antes, procurando branco) so vale se viu cubo; se deu
+            # vazia, le de novo agora (com 3 cubos na fileira ele perdia alguns)
+            dist, cor = lidas[vx] if (vx in lidas and lidas[vx][0] <= DIST_CUBO_LATERAL_MM) else ler_t(vx)
             if dist <= DIST_CUBO_LATERAL_MM and cor != "BRANCO" and NAO_PEGAR_COM_BRANCO_AO_LADO:
                 # antes de pegar: olha tambem a transversal do lado (a seguinte, a Oeste)
                 viz = vx - 300

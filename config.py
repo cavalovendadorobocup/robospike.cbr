@@ -68,8 +68,8 @@ CONFIRMACOES_AZUL = 1          # a linha azul tem 2 cm: a -340 deg/s (~5 mm por 
 # =============================================================================
 # ROTA DO ECOPONTO
 # =============================================================================
-VEL_AVANCO = -340              # deg/s (negativo = frente; era -260)
-VEL_TRANSICAO = -340           # um sensor no preto e o outro no branco
+VEL_AVANCO = -370              # deg/s (negativo = frente; era -260 -> -340; 29/11: -370, +9%)
+VEL_TRANSICAO = -370           # um sensor no preto e o outro no branco
 VEL_SAIDA_VERMELHO = 200       # re
 LEITURAS_LIVRES_SAIDA = 3
 RE_ADICIONAL_MS = 300
@@ -163,7 +163,7 @@ VEL_AJUSTE_LATERAL = 150      # deg/s
 # =============================================================================
 # GIROS E ALINHAMENTO
 # =============================================================================
-GIRO_NORMAL = 450              # 27/11: 420 -> 500; 28/11: 650 -> 750 -> 550 (entortava); 29/11: 550 -> 450
+GIRO_NORMAL = 490              # 27/11: 420 -> 500; 28/11: 650 -> 750 -> 550 (entortava); 29/11: 550 -> 450 -> 490 (com a rampa)
                                # (o giro rapido tirava o robo do lugar). Os ultimos GIRO_ZONA_LENTA_GRAUS
                                # continuam a 260 e o alinhamento fino acerta o resto
 GIRO_INICIO = 150              # 29/11: o giro comeca a isso e acelera ate GIRO_NORMAL nos primeiros...
@@ -206,16 +206,16 @@ REALINHAR_GRAUS = 6            # coleta: saiu > 6 graus, para e realinha
 REALINHAR_MAX = 6
 
 # Andar na coleta
-VEL_COLETA = 400               # na rua (seguindo a linha / guiando pelos cruzamentos).
+VEL_COLETA = 440               # 29/11: 400 -> 440 (+10%; as rampas cresceram junto). na rua (seguindo a linha / guiando pelos cruzamentos).
                                # 260 -> 340; 28/11: 450 -> 400 (rampas 75/165 mm)
-VEL_COLETA_LIVRE = 450         # 28/11: 850 -> 650 (escorregava e chegava torto na rua); 29/11 (pedido:
+VEL_COLETA_LIVRE = 500         # 29/11: 450 -> 500. 28/11: 850 -> 650 (escorregava e chegava torto na rua); 29/11 (pedido:
                                # mais reto na area verde / no ecoponto): 650 -> 550 -> 450
                                # retas LIVRES (area verde, res longas, sem linha nem cruzamento).
                                # Acelera e freia na mesma taxa (rampa mais comprida).
                                # 27/11: 520; 28/11: 750 -> 850. Parando fora do lugar no verde: 650
 VEL_COLETA_LENTA = 120
-DIST_DESACELERAR_MM = 165      # freia aos poucos nesse trecho final (era 110 com VEL_COLETA 340)
-DIST_ACELERAR_MM = 75          # acelera aos poucos nesse trecho inicial (era 50 com 340)
+DIST_DESACELERAR_MM = 180      # 29/11: 165 -> 180 com VEL_COLETA 440 (freia na mesma taxa, nao escorrega). freia aos poucos nesse trecho final (era 110 com VEL_COLETA 340)
+DIST_ACELERAR_MM = 82          # 29/11: 75 -> 82 (idem). acelera aos poucos nesse trecho inicial (era 50 com 340)
 ALINHAR_ANTES_RETA_GRAUS = 1.0  # antes de uma reta alinha se estiver mais torto que 1 grau (como antes)
 VEL_LATERAL = 280              # era 250 -> 330; 29/11 (pedido: mais reto na area verde): 330 -> 280
                                # (andar de lado gira e escorrega o robo; mais devagar, menos)
@@ -256,17 +256,22 @@ RECUO_PEGAR_MM = 20            # le a cor e desce a garra com o cubo 20 mm mais 
 # (28/11, pedido: pegou na rua -> gira ali mesmo e segue para o Ecoponto, sem andar antes de girar;
 # 29/11 o codigo desligado de "andar ate a encruzilhada / andar X mm depois de pegar" foi removido)
 AVANCO_PEGAR_MM = 15           # depois de descer, avanca isso e fecha (era 20: fecha 5 mm mais longe)
+AVANCO_PEGAR_TRANSV_MM = 10    # 29/11: transversal, sem re: le com o cubo no meio da garra, desce, avanca isso e pega
 VEL_APROX_PEGAR = 60
 PROCURAR_CUBO_MM = 32          # o A nao viu nada: avanca devagar ate isso procurando o cubo.
                                # 28/11: 60 -> 32. Os cubos apareceram sempre a 22..28 mm; o PRETO
                                # quase nao aparece para o A e com 60 a garra o empurrava ~4 cm
+PROCURAR_CUBO_TRANSV_MM = 12   # 29/11 (pedido): na transversal o robo ja le com o cubo perto (no meio da garra):
+                               # procura so isso (com 32 mm empurrava o cubo)
 VEL_PROCURA_CUBO = 70          # deg/s (devagar: para antes de encostar)
 GUIAR_AZUL_NA_VOLTA = True     # atravessando a linha azul: corrige a posicao por ela
 TOL_AZUL_MM = 150              # (corrige erros grandes: rodas patinando)
-NAO_PEGAR_COM_BRANCO_OPOSTO = True  # transversal: cubo com um BRANCO do outro lado da rua (mesma x) -> nao pega, segue
-NAO_PEGAR_COM_BRANCO_AO_LADO = True # transversal: cubo com um BRANCO na transversal do lado (x +-300,
+NAO_PEGAR_COM_BRANCO_OPOSTO = False # transversal: cubo com um BRANCO do outro lado da rua (mesma x) -> nao pega, segue
+NAO_PEGAR_COM_BRANCO_AO_LADO = False # transversal: cubo com um BRANCO na transversal do lado (x +-300,
                                # mesma linha) -> abandona (risco de bater no branco = perde pontos).
                                # Antes de pegar, o E/F ja olha a transversal seguinte para saber
+# 29/11 (pedido): NAO abandona mais cubo com BRANCO ao lado/do outro lado da rua: esbarrar no branco
+# custa -15 e entregar um cubo vale 100 -> vale a pena pegar
 SINALIZAR_SEM_LIXEIRA = True   # com TODAS as lixeiras lidas: cubo de cor sem lixeira -> apita e nao pega
 DIST_GIRO_TRANSVERSAL_MM = 150 # transversal: gira com o centro a isso do cubo. 28/11: 200 -> 150 = gira
                                # NO MEIO DA RUA, sem o deslize de 5 cm de lado antes (o robo batia no
@@ -279,6 +284,7 @@ CENTRAR_EXTRA_MM = 8          # 28/11: depois do sensor sair da linha, desliza m
                                # = (35 mm entre A e B - 20 mm de linha) / 2 -> linha NO MEIO.
                                # Antes parava com a linha encostada no sensor (torta para um lado)
 PEGAR_PRETO_TRANSVERSAL = True # transversal: o E viu cubo e o A leu nada -> tenta pegar (cubo preto le como vazio)
+CENTRAR_MAX_MM = 40            # 29/11: centrar na linha medindo as 2 bordas: desliza ate isso para cada lado
 PROCURAR_PRETO_LADO_MM = 80    # (<= 0 DESLIGA a busca) transversal: depois de girar, desliza ate isso para a direita procurando o preto
 CHEGA_RELER_MM = 10            # cor incerta: chega isso e le de novo (ate 2 vezes)
 RECUO_ANTES_DE_GIRAR_MM = 120  # cubo que ficou na rua: recua antes de girar 180
@@ -414,7 +420,7 @@ VARRER_TRANSVERSAL_MM = 35     # 28/11: parado nao viu cubo: continua devagar is
 E_CUBO_CERTO_MM = 100          # 28/11: parado, E ate isso = cubo da transversal com certeza. Entre
                                # isso e DIST_CUBO_LATERAL_MM so vale se o E ANDANDO tambem viu algo
                                # no x da transversal (senao e o cubo do quadrado do meio, de lado)
-JANELA_E_MM = 50              # 28/11: andando, o E tambem olha; viu cubo ate isso do x da
+JANELA_E_MM = 70              # 28/11: andando, o E tambem olha; viu cubo ate isso do x da (29/11: 50 -> 70: depois de girar 180 o x erra)
                                # transversal = tem cubo (o robo pode parar uns cm fora do x certo
                                # e o feixe do ultrassom e estreito)
 
