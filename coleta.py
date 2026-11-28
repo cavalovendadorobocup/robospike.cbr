@@ -62,7 +62,10 @@ def mover(robo, pose, x, y):
         if na_rua and pose.d == OESTE and x < X_LINHA_AZUL:
             linha_ate = pose.x - X_LINHA_AZUL - DIST_SENSOR_CENTRO_MM - 20
         guia = None
-        if GUIAR_CRUZAMENTOS and pose.d in (0, 2) and pose.y in RUAS_COLETA \
+        # 29/11: os guias so valem andando PARA A FRENTE. A conta abaixo supoe isso: de re (ex.:
+        # re ate a transversal de tras, rua bloqueada) ela errava o lado e "corrigia" ~3 cm a
+        # menos, e o robo parava antes do lugar
+        if GUIAR_CRUZAMENTOS and frente > 0 and pose.d in (0, 2) and pose.y in RUAS_COLETA \
                 and max(pose.x, x) > X_LINHA_AZUL:
             sentido = _FRENTE[pose.d][0]
             x0 = pose.x
@@ -79,7 +82,7 @@ def mover(robo, pose, x, y):
                 print("  (cruzamento x=%d: corrige %+.0f mm)" % (linha, -erro))
                 return -erro
         cor_guia = "PRETO"
-        if GUIAR_AZUL_NA_VOLTA and pose.d == OESTE \
+        if GUIAR_AZUL_NA_VOLTA and frente > 0 and pose.d == OESTE \
                 and min(pose.x, x) < X_LINHA_AZUL < max(pose.x, x):
             # atravessando a linha azul: ela esta num x conhecido -> corrige quanto falta
             # (se as rodas patinaram empurrando alguma coisa, a conta das rodas erra)

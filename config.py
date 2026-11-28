@@ -93,35 +93,26 @@ ESQUADRAR_NO_AMARELO = True    # antes de girar para as lixeiras: esquadra na bo
 # Passagem pelas lixeiras: segura o RUMO (IMU, da largada) e a LINHA: guarda a posicao
 # de lado no inicio da passagem (ponto inicial) e corrige qualquer deriva de lado.
 MANTER_LINHA_OESTE = True
-# O E na passagem: a cada lixeira mede (so leituras firmes) e corrige linha e rumo.
-# O E nao mede menos de ~40 mm: o alvo tem de ser mensuravel (44 = o mais perto).
-E_NA_PASSAGEM = False          # 28/11 (pedido): passa RETO pelo ponto 0 (rumo do esquadro no amarelo +
-                               # linha das rodas), sem o E mexer no caminho (as correcoes entortavam).
-                               # (27/11: com False saiu do percurso -- mas era antes do esquadro no amarelo)
+# O E na passagem so CONTA as lixeiras (lixeiras.py). 28/11 (pedido): o E corrigindo a linha e o
+# rumo em cada lixeira entortava a passagem -> 29/11: esse codigo foi removido (E_NA_PASSAGEM).
 FIM_PASSAGEM_TOL_MM = 3        # fim da passagem: mais fora que isso da linha do comeco -> volta
 # 27/11 (pedido): antes da passagem, PARADO, se alinha na borda amarelo;verde (A no amarelo,
-# B no verde); essa posicao e o PONTO PRINCIPAL e o robo passa RETO por ela ate o vermelho.
+# B no verde); essa posicao e o PONTO PRINCIPAL e o robo segue a borda dali ate o vermelho.
 ALINHAR_BORDA_LIXEIRAS = True  # 28/11: confirmado no ler_chao (robo como na passagem): o sensor do
                                # lado das lixeiras e o A -> A no AMARELO e B no VERDE = ~2 cm delas
-BORDA_A_NA_PASSAGEM = False    # na passagem, se o A sair do amarelo desliza de volta para as lixeiras.
-                               # 28/11: desligado (pedido: reto pelo ponto 0, sem correcoes no caminho)
-BORDA_A_PASSO_MM = 0.5         # por ciclo (25 ms) com o A no verde
-BORDA_A_MAX_MM = 30            # no maximo isso mais perto que o ponto principal (nao bate)
+BORDA_NA_PASSAGEM = True       # 29/11 (pedido): a passagem SEGUE a borda amarelo;verde ate o fim, com o A
+                               # no AMARELO e o B no VERDE (antes so se alinhava no comeco e passava reto:
+                               # a partir da 3a lixeira ia se afastando). Os dois no verde -> desliza para
+                               # as lixeiras; o B no amarelo -> para fora. So desliza: o rumo nao muda.
+                               # (28/11 a borda so com o A, junto com o E mexendo no RUMO, entortou: o E
+                               # nao mexe mais.) False = passa reto pelo ponto 0, como antes
+BORDA_PASSO_MM = 0.5           # por ciclo (~25 ms) fora da borda: quanto a linha anda (~18 mm/s)
+BORDA_DENTRO_MAX_MM = 40       # no maximo isso mais perto (pelas rodas) que o ponto principal
+BORDA_FORA_MAX_MM = 30         # no maximo isso mais longe
 BORDA_PERTO_MAX_MM = 40        # os dois no verde: desliza de lado para as lixeiras ate o A ficar no
                                # AMARELO e o B no VERDE (no maximo isso). 28/11 (pedido): 0 -> 40 -- o
                                # robo TEM de ficar com um sensor no amarelo e o outro no verde
 BORDA_LONGE_MAX_MM = 40        # B fora do verde: desliza no maximo isso para fora
-ALVO_E_PASSAGEM = 22            # 1,5 cm: o E marca o minimo (40) e nao mexe; so puxa de volta
-                               # se o robo se afastar a ponto do E voltar a medir
-E_NA_LIXEIRA_MM = 80           # E ate isto = esta ao lado de uma lixeira
-MIN_LEITURAS_PASSAGEM = 5
-GANHO_LINHA_PASSAGEM = 0.8     # corrige 80% da distancia errada em cada lixeira
-GANHO_RUMO_PASSAGEM = 0.7
-ZONA_MORTA_RUMO_PASSAGEM = 1.0  # graus: inclinacao menor que isso e ruido
-RUMO_PERTO_PASSAGEM = 1.0      # E no minimo: vira isso para fora, no minimo
-RUMO_MAX_PASSAGEM = 2.0        # graus no maximo por lixeira
-CORR_MAX_PASSAGEM_MM = 25      # mm no maximo por lixeira
-AFASTA_PASSAGEM_MM = 7        # E marcou o minimo (perto demais): se afasta isso
 K_LINHA_OESTE = 6              # deg/s de deslize por mm fora da linha
 U_MAX_LINHA_OESTE = 60         # deg/s no maximo
 E_CONFIAVEL_MM = 44           # abaixo disso o E nao mede direito (minimo ~40)
@@ -202,7 +193,8 @@ REALINHAR_MAX = 6
 # Andar na coleta
 VEL_COLETA = 400               # na rua (seguindo a linha / guiando pelos cruzamentos).
                                # 260 -> 340; 28/11: 450 -> 400 (rampas 75/165 mm)
-VEL_COLETA_LIVRE = 650         # 28/11: 850 -> 650 (escorregava e chegava torto na rua)
+VEL_COLETA_LIVRE = 550         # 28/11: 850 -> 650 (escorregava e chegava torto na rua); 29/11 (pedido:
+                               # mais reto na area verde): 650 -> 550
                                # retas LIVRES (area verde, res longas, sem linha nem cruzamento).
                                # Acelera e freia na mesma taxa (rampa mais comprida).
                                # 27/11: 520; 28/11: 750 -> 850. Parando fora do lugar no verde: 650
@@ -210,7 +202,8 @@ VEL_COLETA_LENTA = 120
 DIST_DESACELERAR_MM = 165      # freia aos poucos nesse trecho final (era 110 com VEL_COLETA 340)
 DIST_ACELERAR_MM = 75          # acelera aos poucos nesse trecho inicial (era 50 com 340)
 ALINHAR_ANTES_RETA_GRAUS = 1.0  # antes de uma reta alinha se estiver mais torto que 1 grau (como antes)
-VEL_LATERAL = 330              # era 250
+VEL_LATERAL = 280              # era 250 -> 330; 29/11 (pedido: mais reto na area verde): 330 -> 280
+                               # (andar de lado gira e escorrega o robo; mais devagar, menos)
 KP_LATERAL = 15
 FF_GIRO_LATERAL = -0.235       # medido: o andar de lado pede essa correcao fixa
 FF_NO_DESLIZE = True           # 27/11: a mesma correcao quando desliza ANDANDO (seguir a linha,
@@ -282,10 +275,12 @@ RECUO_ANTES_DE_GIRAR_MM = 120  # cubo que ficou na rua: recua antes de girar 180
 ALINHAR_NA_AZUL = True
 FOLGA_AZUL_MM = 70             # comeca o esquadro 7 cm antes da linha azul (fora dela)
 RECUO_ESQUADRO_MM = 30         # depois da 1a passada, volta isso e esquadra de novo, devagar
-VEL_ESQUADRO_FINO = -30        # 2a passada (precisao)
-VEL_ESQUADRO = -80
+VEL_ESQUADRO_FINO = -20        # 2a passada (precisao). 29/11 (pedido: enquadrar mais devagar): -30 -> -20
+VEL_ESQUADRO = -50             # 1a passada. 29/11: -80 -> -50. Os sensores A e B ficam so 35 mm um do
+                               # outro: 1 mm de diferenca na parada de cada lado ja da 1,6 grau. Mais
+                               # devagar, cada lado para mais perto da borda (o rumo medido erra menos)
 LIMITE_ESQUADRO_GRAUS = 300
-TIMEOUT_ESQUADRO_MS = 4000
+TIMEOUT_ESQUADRO_MS = 7000     # 29/11: 4000 -> 7000 (as passadas ficaram mais devagar)
 ESQUADRO_MAX_CORRECAO_GRAUS = 20
 ESQUADRO_GIRO_MAX_GRAUS = 10   # numa passada, se girar mais que isso: um sensor nao acha a borda
 ESQUADRO_PASSADAS_IGUAIS = 1.5 # as 2 passadas dao o mesmo rumo (graus): esquadro confiavel

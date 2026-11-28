@@ -381,16 +381,22 @@ class Robo:
         if abs(dist_mm) < 1:
             return
         lim = None
+        wa = wb = 1                              # BRANCO de cada sensor (o mais claro ja visto)
         if seguir_linha:
             _, va0, vb0 = self.brilho_chao()
             claro = max(va0, vb0)
             escuro = min(va0, vb0)
             if claro >= 30 and escuro >= claro * CURTO_ESCURO:   # comeca com a linha no meio
                 lim = claro * CURTO_ESCURO
-            elif SEGUIR_LINHA_COMECANDO_NELA and claro >= 30 and escuro <= PRETO_V_MAX:
-                # comeca com UM sensor em cima da linha preta (o outro no branco): segue mesmo
-                # assim; o deslize ja traz a linha de volta para o meio dos dois
+                # 29/11: cada sensor comeca com o que ELE le (os dois no mesmo chao). Na linha AZUL
+                # (toda ida pela rua) o A le ~40 e o B ~65: com um "branco" so para os dois, essa
+                # diferenca virava erro e o robo deslizava para o lado logo na saida
+                wa, wb = va0, vb0
+            elif SEGUIR_LINHA_COMECANDO_NELA and claro >= 50:
+                # comeca com a linha embaixo de UM sensor (toda ou so uma parte: 28/11 com so uma
+                # parte ele nem seguia), o outro no branco: segue; o deslize traz a linha para o meio
                 lim = claro * CURTO_ESCURO
+                wa = wb = claro
                 print("  (linha no %s)" % (
                     "A" if va0 < vb0 else "B"))
         sinal = 1 if dist_mm > 0 else -1
@@ -410,8 +416,7 @@ class Robo:
         cron = StopWatch()
         realinhou = 0
         no_cruzamento = 0                        # leituras seguidas com os dois no preto
-        um_lado = 0                              # leituras seguidas com so UM sensor no preto
-        wa = wb = claro if lim is not None else 1   # BRANCO de cada sensor (o mais claro ja visto)
+        um_lado = 0                              # leituras seguidas com a linha embaixo de UM sensor
         while True:
             cor, va, vb = self.brilho_chao()
             if ao_cruzar is not None:
@@ -430,16 +435,20 @@ class Robo:
                 # a reta comecou em cima do cruzamento (as casas param com os sensores logo
                 # depois da linha vertical): segue a linha assim que os dois virem o branco
                 # dos lados dela (antes ficava SEM seguir a reta inteira e o robo entortava)
-                # 28/11: ou UM no branco e o outro no preto por 3 leituras = o robo esta
-                # deslocado com a linha embaixo de um sensor: segue tambem (antes esperava os dois
-                # no branco, que nunca vinha, e o robo ia torto atropelando os cubos)
+                # 28/11: ou UM no branco e o outro escuro (a linha embaixo dele, toda ou uma parte)
+                # por 3 leituras = o robo esta deslocado: segue tambem (antes esperava os dois no
+                # branco, que nunca vinha, e o robo ia torto atropelando os cubos)
                 cl = max(va, vb)
-                um_na_linha = cl >= 50 and min(va, vb) <= PRETO_V_MAX
+                um_na_linha = cl >= 50 and min(va, vb) < cl * CURTO_ESCURO
                 um_lado = um_lado + 1 if um_na_linha else 0
-                if cl >= 30 and (min(va, vb) >= cl * CURTO_ESCURO or um_lado >= 3):
+                if cl >= 30 and min(va, vb) >= cl * CURTO_ESCURO:
                     claro = cl
                     lim = cl * CURTO_ESCURO
-                    wa = wb = cl
+                    wa, wb = va, vb                  # os dois no branco: cada um com o seu
+                elif um_lado >= 3:
+                    claro = cl
+                    lim = cl * CURTO_ESCURO
+                    wa = wb = cl                     # so um no branco: vale para os dois
             restante = alvo_mm - sinal * (self.progresso_mm() - inicio)
             if restante <= 0:
                 break

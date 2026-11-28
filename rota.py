@@ -64,40 +64,51 @@ REGRAS = {
 
 
 class PassagemLixeiras:
-    """Passagem pelas lixeiras com o E trabalhando SEM sacudir o robo:
+    """Passagem pelas lixeiras (o E e o F so CONTAM as lixeiras, em lixeiras.py):
     - o robo segue uma LINHA (posicao de lado medida pelas rodas, desde o inicio);
-    - em cada lixeira guarda as leituras do E com a distancia andada; no fim dela usa
-      so o MEIO da lixeira (as bordas e o vao leem errado) e mede:
-        * a distancia (quanto esta longe/perto) -> corrige a linha;
-        * a inclinacao (o E mudando ao longo da lixeira = robo torto) -> corrige o rumo.
-    - no vao entre as lixeiras o E e ignorado."""
+    - SEGUE A BORDA amarelo;verde ate o fim (BORDA_NA_PASSAGEM): o A no AMARELO e o B no
+      VERDE. Saiu da borda -> a linha anda de volta para ela (so desliza, nao gira).
+    (28/11: o E corrigindo a linha e o rumo em cada lixeira entortava: removido em 29/11.)"""
 
     def __init__(self):
         self.linha = None
-        self.px = []
-        self.pe = []
-        self.fora = 0
-        self.dalvo = 0.0                         # correcao de rumo a aplicar (graus)
-        self.n = 0
 
-    def ciclo(self, e, lado_mm, andou_mm=0.0, a=None):
+    def ciclo(self, lado_mm, a=None, b=None):
         if self.linha is None:
             self.linha = lado_mm                 # PONTO PRINCIPAL: linha do comeco
             self.linha_ini = lado_mm
-        if a == VERDE:
-            # o A (esq) saiu do AMARELO = o robo se afastou das lixeiras (a borda amarelo;verde
-            # e paralela a elas): volta devagar para elas, no maximo BORDA_A_MAX_MM alem do
-            # comeco. So o A (o B le o amarelo como branco) e so para dentro: nao bate
-            self.linha = max(self.linha_ini - BORDA_A_MAX_MM, self.linha - BORDA_A_PASSO_MM)
-        if e is not None and e <= E_NA_LIXEIRA_MM:
-            if len(self.pe) < 100:
-                self.px.append(andou_mm)
-                self.pe.append(e)
-            self.fora = 0
-        elif self.pe:
-            self.fora += 1
-            if self.fora >= 2:
-                self._fim_da_lixeira()
+            self.longe = 0
+            self.perto = 0
+            self.voltas = [0, 0]                 # vezes que voltou para a borda (de fora, de dentro)
+            # so segue a borda para DENTRO se comecou nela (o alinhamento parado achou o A no
+            # amarelo e o B no verde). Comecou fora: o amarelo nao chega onde o A passa, e ir
+            # para dentro levaria o robo para as lixeiras -> passa reto (so se afasta se precisar)
+            self.borda_ok = a == AMARELO and b == VERDE
+            if a is not None:
+                print("  [passagem] %s" % ("segue a borda: A no amarelo, B no verde" if self.borda_ok
+                                           else "!! nao comecou na borda: passa reto"))
+        if a is not None:
+            # 29/11 (pedido): o percurso inteiro na borda amarelo;verde (paralela as lixeiras),
+            # nao so no comeco. Antes passava reto pelo rumo do esquadro: um erro de 1..2 graus
+            # dava 2..3 cm no fim e a partir da 3a lixeira o robo ia se afastando.
+            # - os DOIS no verde = o A saiu do amarelo (longe): a linha anda para as lixeiras;
+            # - o B no amarelo (ele satura: le BRANCO) = perto demais: a linha anda para fora.
+            # 2 leituras seguidas. A linha anda aos poucos e o robo so DESLIZA (o rumo nao muda);
+            # limites pelas rodas a partir do ponto principal (nao bate nas lixeiras)
+            self.longe = self.longe + 1 if (a == VERDE and b == VERDE) else 0
+            self.perto = self.perto + 1 if (a == AMARELO and b in (BRANCO, AMARELO)) else 0
+            if self.longe >= 2 and self.borda_ok:
+                if self.longe == 2:              # (no log so a 1a vez; o total sai no fim)
+                    self.voltas[0] += 1
+                    if self.voltas[0] == 1:
+                        print("  [passagem] o A saiu do amarelo: volta para a borda")
+                self.linha = max(self.linha_ini - BORDA_DENTRO_MAX_MM, self.linha - BORDA_PASSO_MM)
+            elif self.perto >= 2:
+                if self.perto == 2:
+                    self.voltas[1] += 1
+                    if self.voltas[1] == 1:
+                        print("  [passagem] o B entrou no amarelo: afasta um pouco")
+                self.linha = min(self.linha_ini + BORDA_FORA_MAX_MM, self.linha + BORDA_PASSO_MM)
         fora_da_linha = lado_mm - self.linha     # > 0: esta a direita da linha
         return -max(-U_MAX_LINHA_OESTE, min(U_MAX_LINHA_OESTE, K_LINHA_OESTE * fora_da_linha))
 
@@ -107,58 +118,19 @@ class PassagemLixeiras:
         if self.linha is None:
             return
         robo.freiar()
-        fora = robo.lado_mm() - self.linha_ini  # > 0: terminou mais a direita (longe das lixeiras)
+        # seguindo a borda, o lugar certo no fim e a BORDA (a linha corrigida), nao a linha das
+        # rodas do comeco (as rodas escorregam: voltar para ela afastaria o robo da borda)
+        ref = self.linha if BORDA_NA_PASSAGEM else self.linha_ini
+        fora = robo.lado_mm() - ref             # > 0: terminou mais a direita (longe das lixeiras)
         torto = robo.rumo() - rumo_ini
-        print("  [passagem] fim: %+.0f mm, rumo %+.1f do comeco" % (fora, torto))
+        print("  [passagem] fim: %+.0f mm, rumo %+.1f do comeco | borda: linha %+.0f mm, voltou %dx de fora e %dx de dentro" % (
+            fora, torto, self.linha - self.linha_ini, self.voltas[0], self.voltas[1]))
         robo.alvo = rumo_ini
         robo.alinhar_fino(25, parar_no_vermelho=False)
         if abs(fora) >= FIM_PASSAGEM_TOL_MM:
             robo.lateral(-fora, VEL_CENTRALIZAR)
-            print("  [passagem] voltou para a linha do comeco")
+            print("  [passagem] voltou para a linha")
         self.linha = None
-
-    def _fim_da_lixeira(self):
-        xs, es = self.px, self.pe
-        self.px, self.pe = [], []
-        self.fora = 0
-        n = len(es)
-        if n < MIN_LEITURAS_PASSAGEM:
-            return
-        meio_x, meio_e = xs[n // 4: n - n // 4], es[n // 4: n - n // 4]   # sem as bordas
-        if len(meio_e) < 4 or meio_x[-1] - meio_x[0] < 30:
-            return
-        self.n += 1
-        med = sorted(meio_e)[len(meio_e) // 2]
-        pares = [(meio_x[i], meio_e[i]) for i in range(len(meio_e)) if meio_e[i] <= med + 6]
-        perto = med <= 40                        # o E nao mede menos: perto demais
-        if perto and ALVO_E_PASSAGEM <= 40:
-            # passando COLADO de proposito (alvo abaixo do que o E mede): E no minimo e o
-            # esperado -> nao mexe (o E so age se o robo se afastar e ele voltar a enxergar)
-            print("  [passagem] lixeira %d: E no minimo: segue" % self.n)
-            return
-        incl = 0.0                               # mm de E por mm andado (> 0: se afastando)
-        if not perto and len(pares) >= 4:
-            mx = sum([q[0] for q in pares]) / len(pares)
-            me = sum([q[1] for q in pares]) / len(pares)
-            sxx = sum([(q[0] - mx) ** 2 for q in pares])
-            if sxx > 0:
-                incl = sum([(q[0] - mx) * (q[1] - me) for q in pares]) / sxx
-                incl = max(-0.06, min(0.06, incl))
-        y = -AFASTA_PASSAGEM_MM if perto else med - ALVO_E_PASSAGEM
-        y += incl * (xs[-1] - (meio_x[0] + meio_x[-1]) / 2)   # onde vai estar no fim
-        y = max(-CORR_MAX_PASSAGEM_MM, min(CORR_MAX_PASSAGEM_MM, y))
-        torto = incl * 57.3
-        if abs(torto) < ZONA_MORTA_RUMO_PASSAGEM:              # pouco: e ruido do E, nao mexe
-            torto = 0.0
-        graus = -GANHO_RUMO_PASSAGEM * torto                  # se afastando -> vira para dentro
-        if perto:
-            graus = RUMO_PERTO_PASSAGEM                        # colado: vira um pouco para fora
-        graus = max(-RUMO_MAX_PASSAGEM, min(RUMO_MAX_PASSAGEM, graus))
-        u = -GANHO_LINHA_PASSAGEM * y            # longe (y > 0) -> linha para a esquerda
-        self.linha += u
-        self.dalvo += graus                      # rumo + = direita (para fora das lixeiras)
-        print("  [passagem] lixeira %d: E = %d, torto %.1f -> %+.0f mm, rumo %+.1f" % (
-            self.n, med, incl * 57.3, -u, graus))
 
 
 def _executar_passos(robo, passos):
@@ -210,12 +182,8 @@ def executar(robo, ao_avancar=None):
             if passagem.linha is None:
                 rumo_passagem[0] = robo.alvo     # PONTO PRINCIPAL: rumo do comeco
                 print("  passagem: PONTO PRINCIPAL rumo %.1f" % robo.alvo)
-            lado = passagem.ciclo(robo.dist_e() if E_NA_PASSAGEM else None, robo.lado_mm(),
-                                  robo.progresso_mm(),
-                                  robo.ler_ab()[0] if BORDA_A_NA_PASSAGEM else None)
-            if passagem.dalvo:
-                robo.alvo += passagem.dalvo      # corrige o rumo devagar (o PID leva)
-                passagem.dalvo = 0.0
+            a, b = robo.ler_ab() if BORDA_NA_PASSAGEM else (None, None)
+            lado = passagem.ciclo(robo.lado_mm(), a, b)
         robo.avancar_ciclo(vel, True, lado)
         if ao_avancar is not None:
             ao_avancar(robo, etapa, vel)
