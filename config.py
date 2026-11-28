@@ -351,12 +351,15 @@ LINHA_BRANCO_MIN = 80          # 29/11: comecando uma reta, V acima disso = chao
 
 # Lixeiras
 # Mais de um cubo na mesma lixeira: cada um e solto num lugar diferente ao longo dela (y).
-# A lixeira tem ~16 cm: o 1o cubo vai 3 cm para um lado e o 2o 3 cm para o outro.
-# (era 0, -45: o 1o no meio e o 2o a 5 mm dele -> a garra derrubava o 1o)
-LUGARES_NA_LIXEIRA_MM = (32, -32, 0)   # a partir do MEIO MEDIDO da lixeira: os 2 cubos um de cada
-                               # lado do meio. 28/11: +-28 -> +-36 (pedido: o 2o caia em cima do 1o).
-                               # 29/11: +-36 -> +-32 (caiam nas pontas): 1,4 cm entre os dois e 2,3 cm
-                               # ate a ponta da plataforma (16 cm)
+# Plataformas (REGRAS 2026, secao 6 e "Local de descarte"): 160 mm de comprimento (ao longo das
+# lixeiras) x 50 mm de profundidade x 50 mm de altura, sobre retangulos brancos de 160 x 50 mm a 50 mm
+# da linha vermelha, 100 mm entre elas. Cubo: 50 mm. Cubo vale se estiver em cima, mesmo que nao
+# inteiro; cai ao colocar outro = perdido (-45 se derrubar o anterior).
+COMPRIMENTO_PLATAFORMA_MM = 160
+PROFUNDIDADE_PLATAFORMA_MM = 50
+# 29/11 (pedido: usar as medidas da regra): cada cubo no MEIO de uma METADE da plataforma -> +-40 mm
+# do meio (C/4): 3 cm entre os dois cubos e 1,5 cm ate cada ponta. O 3o (raro) fica no meio.
+LUGARES_NA_LIXEIRA_MM = (COMPRIMENTO_PLATAFORMA_MM // 4, -(COMPRIMENTO_PLATAFORMA_MM // 4), 0)
 MEIO_MAX_DESVIO_MM = 60        # meio medido mais longe que isso do mapa = leitura ruim: usa o mapa
 RE_ANTES_DE_SOLTAR_MM = 8      # chegou na lixeira: da uma re de milimetros e so entao solta
 # Chegar na lixeira pela divisa verde;amarelo (medida: a lixeira fica a 12 cm dela). O robo
@@ -365,7 +368,8 @@ RE_ANTES_DE_SOLTAR_MM = 8      # chegou na lixeira: da uma re de milimetros e so
 LIXEIRA_PELA_DIVISA = True
 X_DIVISA_AMARELO = -1184       # x da divisa verde;amarelo (mapa)
 DIST_DIVISA_LIXEIRA_MM = 120   # da divisa ate a frente da lixeira (medido)
-CUBO_DENTRO_DA_LIXEIRA_MM = 26 # centro do cubo depois da frente da lixeira (o mesmo lugar de antes)
+CUBO_DENTRO_DA_LIXEIRA_MM = PROFUNDIDADE_PLATAFORMA_MM // 2   # centro do cubo no meio da profundidade
+                               # da plataforma (25 mm depois da frente; era 26)
 PROCURAR_DIVISA_MM = 110       # procura o amarelo ate isso (a divisa fica ~56 mm a frente dos sensores);
                                # nao achou = vai pela conta das rodas
 APROXIMAR_LIXEIRA_MM = 10      # ao soltar, para 2 cm mais longe da caixa (era 30: batia nela)
