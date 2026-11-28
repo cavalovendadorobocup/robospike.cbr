@@ -73,7 +73,7 @@ class PassagemLixeiras:
     def __init__(self):
         self.linha = None
 
-    def ciclo(self, lado_mm, a=None, b=None):
+    def ciclo(self, lado_mm, a=None, b=None, e=None):
         if self.linha is None:
             self.linha = lado_mm                 # PONTO PRINCIPAL: linha do comeco
             self.linha_ini = lado_mm
@@ -94,10 +94,15 @@ class PassagemLixeiras:
             # - os DOIS no verde = o A saiu do amarelo (longe): a linha anda para as lixeiras;
             # - o B no amarelo (ele satura: le BRANCO) = perto demais: a linha anda para fora.
             # 2 leituras seguidas. A linha anda aos poucos e o robo so DESLIZA (o rumo nao muda);
-            # limites pelas rodas a partir do ponto principal (nao bate nas lixeiras)
+            # limites pelas rodas a partir do ponto principal (nao bate nas lixeiras).
+            # 29/11: para DENTRO so ao lado de uma lixeira com o E marcando MAIS que o minimo
+            # (E_PARAR_MM < E <= BORDA_E_MAX_MM): com o E no minimo ele ja esta colado nela, e no
+            # vao (E longe) nao sabe onde esta a proxima -> nao vai para dentro (atropelava). O E
+            # so PROIBE ir para dentro: nunca empurra o robo para as lixeiras
+            pode_dentro = self.borda_ok and e is not None and E_PARAR_MM < e <= BORDA_E_MAX_MM
             self.longe = self.longe + 1 if (a == VERDE and b == VERDE) else 0
             self.perto = self.perto + 1 if (a == AMARELO and b in (BRANCO, AMARELO)) else 0
-            if self.longe >= 2 and self.borda_ok:
+            if self.longe >= 2 and pode_dentro:
                 if self.longe == 2:              # (no log so a 1a vez; o total sai no fim)
                     self.voltas[0] += 1
                     if self.voltas[0] == 1:
@@ -183,7 +188,7 @@ def executar(robo, ao_avancar=None):
                 rumo_passagem[0] = robo.alvo     # PONTO PRINCIPAL: rumo do comeco
                 print("  passagem: PONTO PRINCIPAL rumo %.1f" % robo.alvo)
             a, b = robo.ler_ab() if BORDA_NA_PASSAGEM else (None, None)
-            lado = passagem.ciclo(robo.lado_mm(), a, b)
+            lado = passagem.ciclo(robo.lado_mm(), a, b, robo.dist_e() if BORDA_NA_PASSAGEM else None)
         robo.avancar_ciclo(vel, True, lado)
         if ao_avancar is not None:
             ao_avancar(robo, etapa, vel)

@@ -17,6 +17,7 @@ from garra import Garra, SENTIDO_SUBIR, VEL_ELEVADOR, SENTIDO_FECHAR, VEL_GARRA
 from garra import ABERTURA_GRAUS, FORCA_ZERAR
 from sensores import SensoresGarra
 from garra_cores import CORES, cor_frente, cor_lado, PB_POR_REFLEXAO, REFL_BRANCO_MIN, AMB_PRETO_MAX, REFL_PRETO_MIN, REFL_PRETO_MAX
+from garra_cores import PB_POR_REFLEXAO_F, REFL_BRANCO_MIN_F, REFL_PRETO_MIN_F, AMB_PRETO_MAX_F, E_PERTO_MM
 CANAL_COMANDO = 41             # (iguais ao config.py do HubDrive)
 CANAL_STATUS = 42
 ASSINATURA_RADIO = 73            # pequena: a mensagem de radio tem tamanho maximo
@@ -83,9 +84,46 @@ cor = 0
 ultimo = [2000, "NADA", None, "NADA", None]   # E, F, hsv F, A, hsv A (para mostrar)
 
 
+relogio = StopWatch()
+f_pb = ["NADA", -1000]                          # ultimo preto/branco/vazio do F pela reflexao e quando
+F_PB_A_CADA_MS = 150                            # mede de novo no maximo a cada isso (o radio nao atrasa)
+
+
+def pb_f():
+    """F: PRETO / BRANCO / NADA pela REFLEXAO e pela LUZ AMBIENTE (leituras rapidas: o F le
+    andando). Branco reflete muito; o preto tapa a luz da sala (ambiente baixo)."""
+    s = sensores.cor
+    s.reflection()                              # troca o modo: a 1a leitura vem velha
+    wait(15)
+    r = s.reflection()
+    s.ambient()
+    wait(15)
+    a = s.ambient()
+    s.hsv(surface=True)                         # volta para as cores
+    wait(15)
+    if r >= REFL_BRANCO_MIN_F:
+        return "BRANCO"
+    if (REFL_PRETO_MIN_F <= 0 or r >= REFL_PRETO_MIN_F) and a <= AMB_PRETO_MAX_F:
+        return "PRETO"
+    return "NADA"
+
+
 def ler_lado(dist=2000):
+    """Cor do F. As CORES pelo HSV; o PRETO e o BRANCO (29/11, pedido) pela reflexao: so com
+    alguma coisa do lado (o E perto) e pouca cor no HSV. Sem nada do lado = NADA."""
     hsv = sensores.cor.hsv(surface=True)
-    return cor_lado(hsv, dist), hsv
+    cor = cor_lado(hsv, dist)
+    if PB_POR_REFLEXAO_F and cor in ("NADA", "PRETO", "BRANCO"):
+        if dist > E_PERTO_MM or hsv.s > 60:
+            cor = "NADA"                        # longe, ou borda de uma lixeira/cubo de cor
+        else:
+            if relogio.time() - f_pb[1] >= F_PB_A_CADA_MS:
+                f_pb[0] = pb_f()
+                f_pb[1] = relogio.time()
+            cor = f_pb[0]
+            if cor == "BRANCO" and hsv.s > 25:  # o branco nao tem cor: borda de cor clara nao vale
+                cor = "NADA"
+    return cor, hsv
 
 
 def ler_frente():
@@ -157,13 +195,15 @@ def confirmar_cor():
     melhor = max(votos, key=lambda c: votos[c])
     sem_maioria = votos[melhor] * 2 <= LEITURAS_COR
     # sem cor clara (sem maioria, NADA ou PRETO): a reflexao decide BRANCO / PRETO
+    # 29/11 (pedido): PRETO e BRANCO so pela reflexao (o HSV so diz as cores): o BRANCO do HSV
+    # tambem vai para a reflexao, que decide
     if PB_POR_REFLEXAO and sensor_a is not None and not tem_cor_quente and \
-            (sem_maioria or melhor in ("NADA", "PRETO")):
+            (sem_maioria or melhor in ("NADA", "PRETO", "BRANCO")):
         pb = preto_branco_vazio()
         if pb != "NADA":
             return CORES.index(pb)
         if not sem_maioria:
-            melhor = pb                          # NADA (como antes)
+            melhor = pb                          # NADA: nem preto nem branco pela reflexao
     if sem_maioria:
         return CORES.index("INCERTA")
     if melhor == "NADA" and brilho >= V_TEM_ALGO:

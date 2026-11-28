@@ -33,18 +33,28 @@ HSV_F = (
     # verde (161, 78, 13..14) e vermelho (345, 89, 21..35) -> com 38/21/21 o amarelo e o verde davam NADA
     # 27/11 tarde: passagem leu azul (204, 90, 5..7), vermelho (343, 90, 2..4), verde (162, 78, 4..7),
     # amarelo (49, 69, 20..25); o vazio le V 0..1 -> V minimo 3 (amarelo 15)
-    ("VERMELHO", 336, 353, 78, 100, 2, 100),    # (344, 89, 25). 28/11: V min 3 -> 2: a lixeira
+    # 29/11: calibracao do F na passagem: verde (163, 81, 45)  azul (209, 92, 35)  amarelo (51, 68, 59)
+    # vermelho (346, 89, 35) -> H e S iguais aos de baixo (so +1 grau na ponta). Os V MINIMOS da
+    # calibracao (29..55) NAO foram usados: nos logs da passagem as lixeiras leram V 10..26 (a
+    # vermelha V 10..11) e com eles o robo deixaria de ver as lixeiras.
+    ("VERMELHO", 336, 354, 78, 100, 2, 100),    # (344, 89, 25). 28/11: V min 3 -> 2: a lixeira
                                                 # vermelha leu (345..348, 81..91, 2) = NADA
-    ("AMARELO", 40, 58, 59, 100, 8, 100),       # (49, 70, 44). 28/11: V min 15 -> 8: a lixeira
+    ("AMARELO", 40, 59, 57, 100, 8, 100),       # (49, 70, 44). 28/11: V min 15 -> 8: a lixeira
                                                 # amarela leu (44..51, 67..72, 10..14) = NADA e o
                                                 # robo achou que era a PRETA (por eliminacao)
-    ("VERDE", 155, 171, 70, 100, 3, 100),       # (163, 80, 25); o "nada" le (168..180, 51..66, 7)
-    ("AZUL", 199, 216, 82, 100, 3, 100),        # (207, 92, 36)
-    # 28/11: na passagem a lixeira PRETA leu (180..210, 26, 7) e a MARROM (345..10, 19..26, 14..17):
-    # as duas davam NADA. PRETO: H ate 215, S 20..50 (o "nada" le S 51+), V a partir de 5.
-    ("PRETO", 175, 215, 20, 50, 5, 22),
-    ("MARROM", 322, 18, 12, 49, 3, 20),         # (10, 39, 4) e (10, 22, 15); V minimo 3: a borda da amarela
-                                                # leu (10, 43, 1) e virou MARROM (10 votos)
+    ("VERDE", 155, 172, 70, 100, 3, 100),       # (163, 80, 25); o "nada" le (168..180, 51..66, 7)
+    ("AZUL", 199, 217, 82, 100, 3, 100),        # (207, 92, 36)
+    # PRETO x MARROM (29/11, "o F confunde o preto com o marrom"): na calibracao de hoje a linha
+    # "MARROM" era a lixeira PRETA: mediana (210, 22, 8) = a preta dos logs (180..210, 26, 7). O
+    # preto ESPALHA o tom (H 195..345) e o brilho (V 4..14): o que caia fora da faixa antiga do preto
+    # (H ate 215, S 20+) ia para o MARROM (H 322..18) ou virava NADA. O marrom: avermelhado (345..10,
+    # 19..26, 14..17) ou acinzentado e um pouco mais claro (180..210, 13..22, 13..14). Testado com 57
+    # leituras reais: 1 erro (era 13).
+    ("MARROM", 175, 215, 10, 25, 13, 22),       # marrom acinzentado (o preto ai tem S 26+ ou V 12-)
+    ("PRETO", 175, 345, 10, 55, 3, 13),         # preto: escuro, pouca cor, tom 175..345
+    ("MARROM", 340, 25, 12, 49, 3, 25),         # marrom avermelhado. 29/11 calibracao (encostado na
+                                                # lixeira): marrom (10, 32, 5) -> V min 10 -> 3 (com 10 dava
+                                                # NADA e a reflexao chamava de PRETO)
 )
 # Preto bem escuro (V 8..9) e quase igual ao "nada" (V 7): so vale se o E ve
 # alguma coisa do lado (lixeira ou cubo perto).
@@ -115,19 +125,22 @@ def cor_frente(hsv):
 # Medido 26/11 (cada modo separado): vazio refl 0 / amb 2; preto refl 2 / amb 0;
 # branco refl 40..50 / amb 0..1.
 PB_POR_REFLEXAO = True
-REFL_BRANCO_MIN = 25       # 28/11: era 999 (desligado). Na arena o cubo BRANCO leu INCERTA 3 vezes
+REFL_BRANCO_MIN = 4        # 28/11: era 999 (desligado). Na arena o cubo BRANCO leu INCERTA 3 vezes
                            # pelo HSV (A4): pela reflexao o branco da 40..50 (preto 1..4, vazio 0)
 REFL_BRANCO_MAX = 999
-REFL_PRETO_MIN = 1         # no teste: preto deu 1..4 (vazio deu 0)
+REFL_PRETO_MIN = 0         # no teste: preto deu 1..4 (vazio deu 0)
 REFL_PRETO_MAX = 8         # margem de seguranca acima do 4
-AMB_PRETO_MAX = 0.5        # no teste: preto tapou a luz para 0.0..0.2 (vazio deu > 1.0)
+AMB_PRETO_MAX = 0          # no teste: preto tapou a luz para 0.0..0.2 (vazio deu > 1.0)
 
 
-# Limites F; None ate a primeira calibracao. O runtime usa reflexao apenas no A.
+# 29/11 calibrado na arena (calibrar_preto_branco.bat, sensor A): vazio refl 0 / amb 1; preto refl
+# 0..1 / amb 0; branco refl 6..24 / amb 0..1 -> branco pela reflexao (4+), preto pela luz ambiente (0).
+# Limites F (calibrar_preto_branco_F.bat 29/11): vazio refl 0 / amb 2; preto refl 0..2 / amb 0;
+# branco refl 7..42. O garra_servidor usa a reflexao no A (confirmar_cor) e no F (ler_lado).
 PB_POR_REFLEXAO_F = True
-REFL_BRANCO_MIN_F = 24
+REFL_BRANCO_MIN_F = 5
 REFL_BRANCO_MAX_F = 100
-REFL_PRETO_MIN_F = 1
+REFL_PRETO_MIN_F = 0
 AMB_PRETO_MAX_F = 0
 
 

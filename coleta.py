@@ -194,7 +194,8 @@ def _passada_esquadro(robo, vel):
                 saiu[i] = c == "VERDE" or fora[i] >= 4      # borda verde;azul
                 cont[i] = 0
             else:
-                cont[i] = cont[i] + 1 if c == "AZUL" else 0
+                # (o A as vezes le a linha azul como PRETO: vindo do verde, vale como azul)
+                cont[i] = cont[i] + 1 if c in ("AZUL", "PRETO") else 0
                 if cont[i] >= 2:
                     ok[i] = True
                     if i == 0:
@@ -238,13 +239,13 @@ def esquadrar_na_azul(robo, pose):
     mover(robo, pose, X_LINHA_AZUL - DIST_SENSOR_CENTRO_MM - FOLGA_AZUL_MM, pose.y)
     robo.freiar()
     wait(ASSENTAR_MS)
-    for _ in range(3):                           # os dois no VERDE (antes da linha azul) para comecar
+    for _ in range(3):                           # ANTES da linha azul para comecar
                                                  # (3 x 30 mm no maximo: atras ficam as lixeiras)
         a, b = robo.ler_ab()
-        if a == "VERDE" and b == "VERDE":
+        if a != "AZUL" and b != "AZUL" and (a == "VERDE" or b == "VERDE"):
             break
-        # (29/11: antes so conferia "fora do azul": depois da linha, no branco, ia para a frente e
-        # saia reto pela cidade procurando a linha que ficou para tras)
+        # (fora do azul e pelo menos um no verde. Antes so "fora do azul": depois da linha, no
+        # branco, ia para a frente e saia reto pela cidade procurando a linha que ficou para tras)
         print("  esquadro: sensores no %s/%s (nao no verde): volta %d mm" % (a, b, RECUO_ESQUADRO_MM))
         robo.reta(-RECUO_ESQUADRO_MM)
     alvo_antes = robo.alvo
@@ -540,7 +541,7 @@ def coletar(robo):
                 ini = robo.progresso_mm()
                 alvo_antes = robo.alvo
                 if passo("esquadra na divisa verde;amarelo", robo.esquadrar_na_borda,
-                         "AMARELO", None, PROCURAR_DIVISA_MM):
+                         "AMARELO", None, PROCURAR_DIVISA_MM, ESQUADRO_DIVISA_MAX_GRAUS):
                     usar_esquadro(robo, alvo_antes, robo.esquadro_corr, robo.esquadro_duplo)
                     robo.alinhar_fino(25, parar_no_vermelho=False)
                 achou = robo.esquadro_na_borda
@@ -941,7 +942,7 @@ def coletar(robo):
         alvo_antes = robo.alvo
         ini = robo.progresso_mm()
         ok = passo("calibra na divisa verde;amarelo", robo.esquadrar_na_borda,
-                   "AMARELO", None, LIMITE_CALIBRAR_MM)
+                   "AMARELO", None, LIMITE_CALIBRAR_MM, ESQUADRO_DIVISA_MAX_GRAUS)
         if ok:
             usar_esquadro(robo, alvo_antes, robo.esquadro_corr, robo.esquadro_duplo)
             robo.alinhar_fino(25, parar_no_vermelho=False)

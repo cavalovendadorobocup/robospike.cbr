@@ -8,7 +8,7 @@ from pybricks.tools import wait, StopWatch
 
 from config import *
 from comum import ParadaSegura, norm180, limitar
-from cores import classificar_hsv, combinar, FiltroCor, VERMELHO, VERDE, AMARELO
+from cores import classificar_hsv, combinar, FiltroCor, VERMELHO, VERDE, AMARELO, BRANCO, AZUL, PRETO
 
 
 class Pid:
@@ -395,10 +395,11 @@ class Robo:
             escuro = min(va0, vb0)
             if claro >= 30 and escuro >= claro * CURTO_ESCURO:   # comeca com a linha no meio
                 lim = claro * CURTO_ESCURO
-                # 29/11: cada sensor comeca com o que ELE le (os dois no mesmo chao). Na linha AZUL
-                # (toda ida pela rua) o A le ~40 e o B ~65: com um "branco" so para os dois, essa
-                # diferenca virava erro e o robo deslizava para o lado logo na saida
-                wa, wb = va0, vb0
+                # Na linha AZUL (toda ida pela rua) o A le ~40 e o B ~65: cada sensor comeca com o que
+                # ELE le (senao essa diferenca virava erro e o robo deslizava na saida). No BRANCO,
+                # um branco so para os dois: 29/11 com cada um o seu, uma linha ja embaixo de PARTE
+                # de um sensor (le ~60) virava o "branco" dele e o robo seguia torto, fora do meio
+                wa, wb = (claro, claro) if claro >= LINHA_BRANCO_MIN else (va0, vb0)
             elif SEGUIR_LINHA_COMECANDO_NELA and claro >= 50:
                 # comeca com a linha embaixo de UM sensor (toda ou so uma parte: 28/11 com so uma
                 # parte ele nem seguia), o outro no branco: segue; o deslize traz a linha para o meio
@@ -443,7 +444,7 @@ class Robo:
                 # depois da linha vertical): segue a linha assim que os dois virem o branco
                 # dos lados dela (antes ficava SEM seguir a reta inteira e o robo entortava)
                 # 28/11: ou UM no branco e o outro escuro (a linha embaixo dele, toda ou uma parte)
-                # por 3 leituras = o robo esta deslocado: segue tambem (antes esperava os dois no
+                # por 2 leituras = o robo esta deslocado: segue tambem (antes esperava os dois no
                 # branco, que nunca vinha, e o robo ia torto atropelando os cubos)
                 cl = max(va, vb)
                 um_na_linha = cl >= 50 and min(va, vb) < cl * CURTO_ESCURO
@@ -451,8 +452,8 @@ class Robo:
                 if cl >= 30 and min(va, vb) >= cl * CURTO_ESCURO:
                     claro = cl
                     lim = cl * CURTO_ESCURO
-                    wa, wb = va, vb                  # os dois no branco: cada um com o seu
-                elif um_lado >= 3:
+                    wa, wb = (cl, cl) if cl >= LINHA_BRANCO_MIN else (va, vb)   # (como acima)
+                elif um_lado >= 2:
                     claro = cl
                     lim = cl * CURTO_ESCURO
                     wa = wb = cl                     # so um no branco: vale para os dois
@@ -593,7 +594,13 @@ class Robo:
                         saiu[i] = c == VERDE
                     cont[i] = 0
                 else:
-                    chegou = (c != VERDE) if b_amarelo else (c == cor)
+                    # 29/11: o B so chega no amarelo DE VERDADE (le BRANCO ou AMARELO). Antes valia
+                    # qualquer coisa que nao fosse verde: um ruido parava o lado do B antes da borda,
+                    # o robo ficava girado e a entrega caia antes, depois ou do lado da lixeira
+                    # Na linha AZUL o A as vezes le PRETO (azul escuro: (220, 31, 22) ~ preto (220, 27, 21),
+                    # desde que o preto vai ate V 30): ele chegava atrasado e o esquadro saia torto.
+                    # Vindo do verde, o 1o escuro e a propria linha azul -> PRETO tambem vale
+                    chegou = (c in (BRANCO, AMARELO)) if b_amarelo else (c == cor or (cor == AZUL and c == PRETO))
                     cont[i] = cont[i] + 1 if chegou else 0
                     if cont[i] >= 2:
                         ok[i] = True
@@ -624,7 +631,7 @@ class Robo:
         self.freiar()
         wait(ASSENTAR_MS)
 
-    def esquadrar_na_borda(self, cor, de=None, limite_mm=None):
+    def esquadrar_na_borda(self, cor, de=None, limite_mm=None, max_corr=ESQUADRO_MAX_CORRECAO_GRAUS):
         """Na borda reta entre duas cores do chao (ex.: verde;azul, verde;vermelho):
         volta um pouco e anda ate cada sensor de baixo entrar na cor (2 passadas, a 2a
         devagar). O rumo medido vira o alvo: o robo fica a 90 graus da borda.
@@ -638,13 +645,15 @@ class Robo:
         self.freiar()
         wait(ASSENTAR_MS)
         alvo_antes = self.alvo
-        for _ in range(5):                       # os dois sensores ANTES da borda para comecar
+        for _ in range(4):                       # os dois sensores ANTES da borda para comecar
             a, b = self.ler_ab()
             if de is not None:
-                # 29/11: os dois no lado `de` (o verde). So "fora da cor" nao bastava: parado DEPOIS
-                # da linha (passou dela na freada), os sensores ja estavam no branco, a passada ia para
-                # a frente procurando a linha que ficou para tras e o robo saia reto
-                pronto = a == de and b == de
+                # fora da cor E pelo menos um no lado `de` (o verde). So "fora da cor" nao bastava:
+                # parado DEPOIS da linha (passou dela na freada) os dois estavam no branco e a passada
+                # ia para a frente procurando a linha que ficou para tras (saia reto). Exigir os DOIS
+                # no verde era demais: o B le o verde perto do limite do H e as vezes da DESCONHECIDO
+                # -> voltava 15 cm e o esquadro falhava (o robo ficava torto)
+                pronto = a != cor and b != cor and (a == de or b == de)
             else:
                 b_fora = (b == VERDE) if cor == AMARELO else (b != cor)   # B le o amarelo como branco
                 pronto = a != cor and b_fora
@@ -667,7 +676,7 @@ class Robo:
             self.alinhar_fino(25, parar_no_vermelho=False)
             return False
         corr = norm180(rumos[-1] - alvo_antes)
-        if abs(corr) > ESQUADRO_MAX_CORRECAO_GRAUS:
+        if abs(corr) > max_corr:
             print("  !! esquadro em %s mediu %.1f graus: estranho, nao corrige" % (cor, corr))
             self.alvo = alvo_antes
             self.alinhar_fino(25, parar_no_vermelho=False)
@@ -740,8 +749,15 @@ class Robo:
         if a == VERDE and b == VERDE:            # os DOIS no verde: longe -> vai para as lixeiras
                                                  # (pouco: nao bate). So com os dois: com o A lendo
                                                  # outra coisa ele ia para as caixas (28/11)
-            achou, andou = self.lateral_ate_borda(-1, na_borda, BORDA_PERTO_MAX_MM, VEL_BORDAS)
-            lado = "dentro"
+            def para(a, b):
+                # 29/11: para tambem se o E marcar o minimo: ja esta colado na lixeira (o E acabou
+                # de chegar ate ela). O amarelo nao chega onde o A passa e ir mais para dentro
+                # ATROPELAVA as lixeiras no comeco da leitura
+                e = self.dist_e()
+                return na_borda(a, b) or (e is not None and e <= E_PARAR_MM)
+            _, andou = self.lateral_ate_borda(-1, para, BORDA_PERTO_MAX_MM, VEL_BORDAS)
+            achou = na_borda(*self.ler_ab())
+            lado = "dentro (para se o E marcar o minimo)"
         else:                                    # B fora do verde: perto demais, se afasta
             achou, andou = self.lateral_ate_borda(1, na_borda, BORDA_LONGE_MAX_MM, VEL_BORDAS)
             lado = "fora"
@@ -806,9 +822,11 @@ class Robo:
                     e, AFASTA_E_MM))
                 self.lateral(AFASTA_E_MM, VEL_AJUSTE_LATERAL)
                 continue
-            # longe: vai ate E_ANTES_ULTIMO_MM (o E mede bem) e mede de novo
+            # longe: vai ate E_ANTES_ULTIMO_MM (o E mede bem) e mede de novo. 29/11: desliza OLHANDO o
+            # E (para quando ele ja marcar E_ANTES_ULTIMO_MM): a 1a leitura pode ter sido de lado ou do
+            # vao, com a lixeira mais perto -> o deslize "cego" de ate 6 cm atropelava as lixeiras
             falta = min(AJUSTE_E_MAX_MM, e - E_ANTES_ULTIMO_MM)
-            print("  ajuste das lixeiras: E = %d mm -> desliza %d mm" % (e, -falta))
-            self.lateral(-falta, VEL_AJUSTE_LATERAL)
+            print("  ajuste das lixeiras: E = %d mm -> desliza ate %d mm (olhando o E)" % (e, -falta))
+            self.lateral_ate_e(E_ANTES_ULTIMO_MM, falta, VEL_AJUSTE_LATERAL)
         print("  !! ajuste das lixeiras: nao chegou perto: segue assim")
         return False

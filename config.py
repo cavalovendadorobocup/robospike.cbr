@@ -47,7 +47,8 @@ MM_POR_GRAU = 3.14159265 * DIAMETRO_RODA_MM / 360
 VERMELHO_H_MIN, VERMELHO_H_MAX, VERMELHO_S_MIN = 330, 15, 70   # 27/11 (luz 85%): vermelho S 85;
                                # casa MARROM no A = (346, 55, 56): com S minimo 45 virava VERMELHO
 AMARELO_H_MIN, AMARELO_H_MAX, AMARELO_S_MIN = 35, 85, 25
-VERDE_H_MIN, VERDE_H_MAX, VERDE_S_MIN = 110, 165, 20
+VERDE_H_MIN, VERDE_H_MAX, VERDE_S_MIN = 110, 172, 20   # 29/11: H max 165 -> 172: o B le o verde com H
+                               # 161..163 (2 graus do limite: as vezes dava DESCONHECIDO). O azul comeca em 190
 AZUL_H_MIN, AZUL_H_MAX, AZUL_S_MIN = 190, 260, 35
 PRETO_V_MAX = 30               # 27/11 (luz 85%): preto A V 14..22, B V 20..26 (com 20 o B nunca lia
                                # preto); o mais escuro que nao e preto: verde no A V 35, azul no A V 39
@@ -79,12 +80,13 @@ RE_AZUL_MM = 50                # viu o azul no inicio: re de 5 cm antes de girar
 # Distancia das lixeiras no trecho Oeste, medida pelo E (nao depende de onde o robo comecou):
 # depois do giro no amarelo, chega devagar ate o E marcar E_PARAR_MM e desliza mais CHEGAR_MAIS_MM.
 E_PARAR_MM = 41               # chega devagar ate o E marcar isto (o E nao mede menos de ~40)
-CHEGAR_MAIS_MM = 10            # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
+CHEGAR_MAIS_MM = 7             # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
                                # ~1 mm mais perto por mm (0 ~2 cm, 5 ~1,5 cm, 20 colado). Historia:
                                # 13 -> o E marcou o minimo a passagem toda e BATEU na vermelha (a ultima);
                                # 10 -> 0 (pedido 2 cm) -> 7 (pedido mais perto, ~1,3 cm) -> 10 (28/11:
-                               # com 7 o robo se afastou e o F nao leu as 2 ultimas; com 10 leu as 5).
-                               # Passagem reta, sem correcoes. Se raspar na ultima: volte para 8
+                               # com 7 o robo se afastou e o F nao leu as 2 ultimas; com 10 leu as 5)
+                               # -> 7 de novo (29/11: atropelava as lixeiras no comeco da leitura; agora a
+                               # passagem segue a borda e nao se afasta mais)
                                # maior = mais perto das caixas. 27/11: 20 passou COLADO -> 5 (~1,5 cm)
                                # -> 7 (~1,3 cm) -> 10 (~1 cm) -> 13 (~0,7 cm: o F so le bem perto)
 VEL_CHEGAR_E = 100            # deg/s de lado nessa chegada (devagar, mas andando sem parar)
@@ -111,6 +113,8 @@ BORDA_NA_PASSAGEM = True       # 29/11 (pedido): a passagem SEGUE a borda amarel
 BORDA_PASSO_MM = 0.5           # por ciclo (~25 ms) fora da borda: quanto a linha anda (~18 mm/s)
 BORDA_DENTRO_MAX_MM = 40       # no maximo isso mais perto (pelas rodas) que o ponto principal
 BORDA_FORA_MAX_MM = 30         # no maximo isso mais longe
+BORDA_E_MAX_MM = 100           # 29/11: so vai para DENTRO com o E ao lado de uma lixeira (E ate isso) e acima
+                               # do minimo (E_PARAR_MM): colado nela ou no vao entre duas, nao vai
 BORDA_PERTO_MAX_MM = 40        # os dois no verde: desliza de lado para as lixeiras ate o A ficar no
                                # AMARELO e o B no VERDE (no maximo isso). 28/11 (pedido): 0 -> 40 -- o
                                # robo TEM de ficar com um sensor no amarelo e o outro no verde
@@ -309,6 +313,9 @@ CALIBRAR_NO_ECOPONTO = True    # 29/11 (pedido): antes de ir para outra rua (e d
 ESQUADRAR_NA_DIVISA = True     # 29/11: na entrega, ESQUADRA na divisa verde;amarelo (antes so andava ate
                                # ver o amarelo): chega reto na lixeira. Depois de soltar, calibra de novo
                                # na divisa (CALIBRAR_NO_ECOPONTO) antes de voltar para a coleta
+ESQUADRO_DIVISA_MAX_GRAUS = 5  # 29/11: na divisa verde;amarelo (entrega e calibracao) o robo ja chega reto pelo
+                               # rumo da arena: um esquadro que mande girar mais que isso e leitura errada -> nao
+                               # vale (fica no rumo de antes; a posicao da divisa continua valendo)
 LIMITE_CALIBRAR_MM = 75        # calibrando: cada passada anda no maximo isso (a divisa fica ~56 mm a
                                # frente dos sensores; a garra nao chega nas lixeiras)
 ESQUADRAR_NA_PARTIDA = True   # comecou vendo o vermelho ou o amarelo: esquadra nessa borda antes de girar
@@ -328,7 +335,9 @@ SEGUIR_LINHA_NA_RUA = True     # na rua: A e B seguram o robo com a linha preta 
 U_LINHA = 60                   # deg/s de deslize para trazer a linha de volta ao meio (maximo)
 LINHA_PROPORCIONAL = True      # 27/11: desliza proporcional a quanto a linha cobre o sensor
                                # (antes: 0 ou 60 de uma vez = robo ziguezagueando). False = antigo
-LINHA_ZONA_MORTA = 0.15        # diferenca A x B (fracao do branco) menor que isso: nao desliza
+LINHA_ZONA_MORTA = 0.10        # diferenca A x B (fracao do branco) menor que isso: nao desliza. 29/11:
+                               # 0.15 -> 0.10 (corrige assim que a linha encosta num sensor; no branco a
+                               # diferenca fica perto de 0 desde que cada sensor tem o seu branco)
 LINHA_ERRO_CHEIO = 0.5         # diferenca a partir disso: desliza U_LINHA inteiro
 SEGUIR_LINHA_COMECANDO_NELA = True  # a reta comeca com UM sensor em cima da linha preta: segue
                                # mesmo assim (antes desligava o seguir a reta inteira, sem avisar)
@@ -337,6 +346,8 @@ VEL_BORDAS = 120               # deg/s andando de lado (devagar)
 LATERAL_MAX_MM = 40            # na area verde, mais que isso de lado: gira, anda reto e gira
 Y_FRENTE_MAX = 520             # ...so entre -520 e 520 (virado para as pontas a garra alcanca o vermelho)
 CURTO_ESCURO = 0.55            # "linha" = mais escuro que 55% do branco lido no comeco
+LINHA_BRANCO_MIN = 80          # 29/11: comecando uma reta, V acima disso = chao BRANCO da cidade (satura em 100):
+                               # um branco so para A e B. Abaixo (linha azul: A ~40, B ~65): cada um o seu
 
 # Lixeiras
 # Mais de um cubo na mesma lixeira: cada um e solto num lugar diferente ao longo dela (y).
