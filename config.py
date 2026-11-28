@@ -77,11 +77,12 @@ RE_AZUL_MM = 50                # viu o azul no inicio: re de 5 cm antes de girar
 # Distancia das lixeiras no trecho Oeste, medida pelo E (nao depende de onde o robo comecou):
 # depois do giro no amarelo, chega devagar ate o E marcar E_PARAR_MM e desliza mais CHEGAR_MAIS_MM.
 E_PARAR_MM = 41               # chega devagar ate o E marcar isto (o E nao mede menos de ~40)
-CHEGAR_MAIS_MM = 7             # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
-                               # ~1 mm mais perto por mm (0 ~2 cm, 5 ~1,5 cm, 20 colado). 28/11: 0 -> 7
-                               # (pedido: mais perto) ~1,3 cm. Com a passagem reta, sem correcoes
-                               # 28/11: 13 -> 10 (com 13 o E marcou o minimo a passagem toda e o robo
-                               # bateu na lixeira VERMELHA, a ultima)
+CHEGAR_MAIS_MM = 10            # depois do E marcar E_PARAR_MM, continua deslizando isto (sem parar)
+                               # ~1 mm mais perto por mm (0 ~2 cm, 5 ~1,5 cm, 20 colado). Historia:
+                               # 13 -> o E marcou o minimo a passagem toda e BATEU na vermelha (a ultima);
+                               # 10 -> 0 (pedido 2 cm) -> 7 (pedido mais perto, ~1,3 cm) -> 10 (28/11:
+                               # com 7 o robo se afastou e o F nao leu as 2 ultimas; com 10 leu as 5).
+                               # Passagem reta, sem correcoes. Se raspar na ultima: volte para 8
                                # maior = mais perto das caixas. 27/11: 20 passou COLADO -> 5 (~1,5 cm)
                                # -> 7 (~1,3 cm) -> 10 (~1 cm) -> 13 (~0,7 cm: o F so le bem perto)
 VEL_CHEGAR_E = 100            # deg/s de lado nessa chegada (devagar, mas andando sem parar)
@@ -371,6 +372,10 @@ REVISAO_FINAL = True           # 28/11: depois das 5 ruas, se sobrar tempo, pass
 TEMPO_PARTIDA_MS = 720000      # a partida tem 12 min, contados do BLUETOOTH na largada
 TEMPO_RUA_REVISAO_MS = 75000   # so revisa mais uma rua se faltar pelo menos isso
 LEITURAS_LATERAL = 8          # parado na transversal (28/11: 5 -> 8; 2 perto ja = cubo)
+F_V_MIN_CUBO = 5               # 28/11: cor do F so conta como CUBO da transversal com V >= isto e
+                               # 2 leituras (V 2..3 = cor fraca de longe, ex. cubo do quadrado do meio)
+VARRER_TRANSVERSAL_MM = 35     # 28/11: parado nao viu cubo: continua devagar isso no sentido em que chegou
+                               # olhando o E e o F (0 = desliga). ~0,7 s a mais por transversal vazia
 E_CUBO_CERTO_MM = 100          # 28/11: parado, E ate isso = cubo da transversal com certeza. Entre
                                # isso e DIST_CUBO_LATERAL_MM so vale se o E ANDANDO tambem viu algo
                                # no x da transversal (senao e o cubo do quadrado do meio, de lado)

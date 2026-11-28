@@ -33,7 +33,8 @@ HSV_F = (
     # verde (161, 78, 13..14) e vermelho (345, 89, 21..35) -> com 38/21/21 o amarelo e o verde davam NADA
     # 27/11 tarde: passagem leu azul (204, 90, 5..7), vermelho (343, 90, 2..4), verde (162, 78, 4..7),
     # amarelo (49, 69, 20..25); o vazio le V 0..1 -> V minimo 3 (amarelo 15)
-    ("VERMELHO", 336, 353, 78, 100, 3, 100),    # (344, 89, 25)
+    ("VERMELHO", 336, 353, 78, 100, 2, 100),    # (344, 89, 25). 28/11: V min 3 -> 2: a lixeira
+                                                # vermelha leu (345..348, 81..91, 2) = NADA
     ("AMARELO", 40, 58, 59, 100, 8, 100),       # (49, 70, 44). 28/11: V min 15 -> 8: a lixeira
                                                 # amarela leu (44..51, 67..72, 10..14) = NADA e o
                                                 # robo achou que era a PRETA (por eliminacao)

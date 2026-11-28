@@ -410,6 +410,8 @@ class Robo:
         cron = StopWatch()
         realinhou = 0
         no_cruzamento = 0                        # leituras seguidas com os dois no preto
+        um_lado = 0                              # leituras seguidas com so UM sensor no preto
+        wa = wb = claro if lim is not None else 1   # BRANCO de cada sensor (o mais claro ja visto)
         while True:
             cor, va, vb = self.brilho_chao()
             if ao_cruzar is not None:
@@ -428,10 +430,16 @@ class Robo:
                 # a reta comecou em cima do cruzamento (as casas param com os sensores logo
                 # depois da linha vertical): segue a linha assim que os dois virem o branco
                 # dos lados dela (antes ficava SEM seguir a reta inteira e o robo entortava)
+                # 28/11: ou UM no branco e o outro no preto por 3 leituras = o robo esta
+                # deslocado com a linha embaixo de um sensor: segue tambem (antes esperava os dois
+                # no branco, que nunca vinha, e o robo ia torto atropelando os cubos)
                 cl = max(va, vb)
-                if cl >= 30 and min(va, vb) >= cl * CURTO_ESCURO:
+                um_na_linha = cl >= 50 and min(va, vb) <= PRETO_V_MAX
+                um_lado = um_lado + 1 if um_na_linha else 0
+                if cl >= 30 and (min(va, vb) >= cl * CURTO_ESCURO or um_lado >= 3):
                     claro = cl
                     lim = cl * CURTO_ESCURO
+                    wa = wb = cl
             restante = alvo_mm - sinal * (self.progresso_mm() - inicio)
             if restante <= 0:
                 break
@@ -461,13 +469,27 @@ class Robo:
             vel = -mag * sinal
             c = pid.correcao()
             u = 0
+            if lim is not None:
+                # 28/11: o branco de CADA sensor e o mais claro que ele ja viu nesta reta. Antes o
+                # "branco" era o que os dois liam no COMECO: comecando em cima da linha AZUL (toda
+                # ida pela rua) ele valia o azul (~40), nao o branco (~100) -> qualquer diferenca
+                # entre o A e o B no branco virava erro e o robo deslizava sozinho para o lado
+                # (desalinhava rua apos rua). Agora cada um e comparado com o SEU branco
+                if va > wa:
+                    wa = va
+                if vb > wb:
+                    wb = vb
+                lim = max(wa, wb) * CURTO_ESCURO
             if lim is not None and LINHA_PROPORCIONAL:
                 # PROPORCIONAL: quanto mais a linha cobre um sensor, mais desliza para ela
                 # (A mais escuro = linha para a esquerda). Os dois iguais (branco dos dois
                 # lados, ou cruzamento): nao desliza.
-                e = (vb - va) / claro
+                e = vb / wb - va / wa
                 if abs(e) > LINHA_ZONA_MORTA:
                     u = -U_LINHA * max(-1.0, min(1.0, e / LINHA_ERRO_CHEIO))
+                if DEBUG_RETA and self.cron_dbg.time() >= 500:
+                    self.cron_dbg.reset()
+                    print("  linha: A %d/%d B %d/%d desliza %d" % (va, wa, vb, wb, u))
             elif lim is not None:
                 if va < lim and vb >= lim:       # linha encostou no A (esquerda)
                     u = -U_LINHA

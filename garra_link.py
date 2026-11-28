@@ -79,9 +79,9 @@ def ler_lado(robo, casa):
         st = status(robo)
         if st is not None:
             dists.append(st[2])
-            if len(st) >= 5:
-                nome = CORES_GARRA[st[4]]
-                votos[nome] = votos.get(nome, 0) + 1
+            # cor fraca (V baixo: de longe) nao vota: so o que o F ve de perto (o cubo ao lado)
+            nome = CORES_GARRA[st[4]] if st[7] >= F_V_MIN_CUBO else "NADA"
+            votos[nome] = votos.get(nome, 0) + 1
         wait(60)
     if not dists:
         raise ParadaSegura("sem leitura dos sensores da garra")
@@ -91,7 +91,7 @@ def ler_lado(robo, casa):
     if len(perto) >= 2:          # o ultrassom as vezes falha (2000): 2 leituras perto = tem cubo
         dist = perto[0]
     cor = "NADA"
-    melhor = 0
+    melhor = 1                   # 28/11: precisa de 2 leituras (1 leitura solta nao e cubo)
     for nome in votos:
         if nome != "NADA" and votos[nome] > melhor:
             cor = nome

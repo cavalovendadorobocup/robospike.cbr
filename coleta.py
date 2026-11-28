@@ -24,7 +24,7 @@ from pybricks.tools import wait, StopWatch
 
 from config import *
 from comum import ParadaSegura, norm180
-from cores import CORES_CUBO
+from cores import CORES_CUBO, CORES_GARRA
 
 FICA = ("BRANCO", "INCERTA", "ABANDONADO")   # cubos que o robo nao pega (na revisao: nem le)
 import garra_link as garra
@@ -331,8 +331,9 @@ def assentar_na_linha(robo):
 
 def achar_preto_a_direita(robo):
     """Virado para o cubo da transversal: desliza para a DIREITA do robo ate o A ou o B
-    ver a linha preta. Se nao achar em PROCURAR_PRETO_LADO_MM, volta e procura do mesmo
-    jeito para a ESQUERDA (a linha pode estar do outro lado). Nada: volta ao comeco."""
+    ver a linha preta (nos logs ela aparece ~4 cm a DIREITA: 39, 40 mm; por isso NAO da para
+    confiar que "nenhum no preto" = centrado). Se nao achar em PROCURAR_PRETO_LADO_MM, volta e
+    procura do mesmo jeito para a ESQUERDA. Nada: volta ao comeco."""
     if PROCURAR_PRETO_LADO_MM <= 0:
         return
     a, b = robo.ler_ab()
@@ -718,6 +719,9 @@ def coletar(robo):
         passo("vai de frente ate a posicao de ler o cubo", mover, robo, pose, vx,
               y_casa + DIST_CENTRO_GARRA_MM + RECUO_PEGAR_MM)
         y_ler = y_casa + DIST_CENTRO_GARRA_MM + RECUO_PEGAR_MM
+        a, b = robo.ler_ab()
+        if (a == "PRETO") != (b == "PRETO"):     # a linha saiu do meio no caminho: centra de novo
+            passo("centra de novo na linha da transversal", assentar_na_linha, robo)
         lida = ler_cubo(robo, pose, casa)
         pegou = False
         if lida == "NADA" and PEGAR_PRETO_TRANSVERSAL:
@@ -762,12 +766,15 @@ def coletar(robo):
             return any(c[1] == (vx2, y_casa) and c[2] == "BRANCO" for c in est["cubos"])
 
         viu_e = []                                   # x onde o E viu algo perto, ANDANDO
+        chegada = [-1]                               # sentido (x) da ultima chegada andando
 
         def ir_olhando(nome, x):
             """Anda na rua ate x com o E olhando: o robo pode parar uns cm fora do x da
             transversal e o feixe do ultrassom e estreito; andando ele passa pelo cubo."""
             x0 = pose.x
             s = 1 if x > x0 else -1
+            if abs(x - x0) > 0.5:
+                chegada[0] = s                       # de que lado chegou (o varrer continua)
 
             def amostra(andou):
                 e = robo.dist_e()
@@ -778,6 +785,51 @@ def coletar(robo):
                 passo(nome, mover, robo, pose, x, rua)
             finally:
                 robo.ao_andar = None
+
+        def varrer():
+            """Parado o E/F nao viu cubo: continua DEVAGAR mais VARRER_TRANSVERSAL_MM no mesmo
+            sentido em que chegou, olhando o E (perto = cubo) e o F (cor de cubo). O trecho de
+            antes o E ja olhou chegando; o robo para uns cm fora do lugar e o feixe do E e
+            estreito: assim ele nao perde o cubo. Devolve a cor do F, '?' ou None."""
+            x0 = pose.x
+            s = _FRENTE[pose.d][0]                   # Oeste: -1 (a frente e x menor)
+            lim = bloqueio if bloqueio is not None else fim_da_rua(rua) + 255
+            achou = [0, 0, None, -99]               # vezes E perto, vezes F cor, cor, ultimo mm
+
+            def amostra(andou):
+                if abs(andou - achou[3]) < 4:        # uma amostra a cada 4 mm (o radio repete)
+                    return
+                st = garra.status(robo)
+                if st is None:
+                    return
+                achou[3] = andou
+                if st[2] <= E_CUBO_CERTO_MM:
+                    achou[0] += 1
+                cf = CORES_GARRA[st[4]]
+                if (cf in CORES_CUBO or cf == "BRANCO") and st[7] >= F_V_MIN_CUBO:
+                    achou[1] += 1
+                    achou[2] = cf
+            # 28/11: so um sentido (antes ia para tras e para a frente: ~2 s por transversal)
+            alvo = x0 + chegada[0] * VARRER_TRANSVERSAL_MM
+            if chegada[0] != s and alvo + TRASEIRA_MM + 35 > lim:
+                alvo = x0 + s * VARRER_TRANSVERSAL_MM            # de re a traseira nao cabe
+            alvos = [alvo]
+            robo.ao_andar = amostra
+            try:
+                for alvo in alvos:
+                    achou[3] = -99
+                    robo.reta((alvo - pose.x) * s, VEL_COLETA_LENTA, SEGUIR_LINHA_NA_RUA)
+                    pose.x = alvo
+                    if achou[0] >= 2 or achou[1] >= 2:
+                        break
+            finally:
+                robo.ao_andar = None
+            if achou[0] >= 2 or achou[1] >= 2:
+                print("  varrendo a transversal: E perto %dx, F cor %dx (%s): tem cubo" % (
+                    achou[0], achou[1], achou[2]))
+                return achou[2] if achou[1] >= 2 else "?"
+            print("  varreu %d mm: nada" % VARRER_TRANSVERSAL_MM)
+            return None
 
         def ler_t(v):
             """E/F parado na transversal v; o que o E viu andando perto dela tambem vale."""
@@ -799,6 +851,12 @@ def coletar(robo):
                 # meio (x +-150), visto de lado -> nao e cubo de transversal: ignora
                 print("  E = %d: cubo do quadrado do meio? ignora" % d)
                 d = 2000
+            if d > DIST_CUBO_LATERAL_MM and VARRER_TRANSVERSAL_MM > 0:
+                cf = varrer()
+                if cf:
+                    d = DIST_CUBO_LATERAL_MM
+                    if cf != "?":
+                        c = cf
             lidas[v] = (d, c)
             return d, c
 
