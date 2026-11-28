@@ -238,11 +238,14 @@ def esquadrar_na_azul(robo, pose):
     mover(robo, pose, X_LINHA_AZUL - DIST_SENSOR_CENTRO_MM - FOLGA_AZUL_MM, pose.y)
     robo.freiar()
     wait(ASSENTAR_MS)
-    for _ in range(3):                           # sensores ja em cima do azul: volta um pouco
+    for _ in range(3):                           # os dois no VERDE (antes da linha azul) para comecar
+                                                 # (3 x 30 mm no maximo: atras ficam as lixeiras)
         a, b = robo.ler_ab()
-        if a != "AZUL" and b != "AZUL":
+        if a == "VERDE" and b == "VERDE":
             break
-        print("  esquadro: sensor ja no azul: volta %d mm" % RECUO_ESQUADRO_MM)
+        # (29/11: antes so conferia "fora do azul": depois da linha, no branco, ia para a frente e
+        # saia reto pela cidade procurando a linha que ficou para tras)
+        print("  esquadro: sensores no %s/%s (nao no verde): volta %d mm" % (a, b, RECUO_ESQUADRO_MM))
         robo.reta(-RECUO_ESQUADRO_MM)
     alvo_antes = robo.alvo
     rumos = []

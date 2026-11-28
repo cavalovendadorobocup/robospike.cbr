@@ -58,9 +58,11 @@ CICLO_MS = 25                  # ciclo da rota
 CICLO_MOVIMENTO_MS = 20        # ciclo dos giros e movimentos
 CONFIRMACOES_COR = 3           # leituras iguais para confirmar uma cor
 CONFIRMACOES_AMARELO = 1       # amarelo confirma na 1a leitura (vira logo)
-CONFIRMACOES_AZUL = 2          # a linha azul tem 2 cm: a -340 deg/s (~4,7 mm por ciclo) os DOIS
-                               # sensores ficam no azul so ~3 ciclos (entrando e saindo um deles
-                               # le verde = TRANSICAO e zera a contagem) -> com 3 as vezes passava direto
+CONFIRMACOES_AZUL = 1          # a linha azul tem 2 cm: a -340 deg/s (~5 mm por ciclo) os DOIS sensores
+                               # ficam no azul so ~2 ciclos (entrando e saindo um deles le verde =
+                               # TRANSICAO e zera a contagem) -> com 3 as vezes passava direto; 29/11:
+                               # com 2 tambem ("nao le a linha azul e sai reto") -> 1. Uma leitura
+                               # falsa nao estraga: logo depois vem o esquadro, que acha a linha de verdade
 
 # =============================================================================
 # ROTA DO ECOPONTO
@@ -161,7 +163,8 @@ GIRO_NORMAL = 450              # 27/11: 420 -> 500; 28/11: 650 -> 750 -> 550 (en
                                # (o giro rapido tirava o robo do lugar). Os ultimos GIRO_ZONA_LENTA_GRAUS
                                # continuam a 260 e o alinhamento fino acerta o resto
 GIRO_INICIO = 150              # 29/11: o giro comeca a isso e acelera ate GIRO_NORMAL nos primeiros...
-GIRO_RAMPA_GRAUS = 30          # ...graus (arrancar a toda escorregava as rodas)
+GIRO_RAMPA_MS = 250            # ...ms (arrancar a toda escorregava as rodas). Pelo tempo: se o robo
+                               # demorar a sair do lugar, acelera do mesmo jeito (nao fica preso a 150)
 GIRO_COM_CUBO_DEVAGAR = True   # 29/11: com cubo na garra os giros da coleta usam as velocidades do amarelo
                                # (240/160): depois de pegar, a linha azul corrigia ate +136 mm
 GIRO_LENTO = 260
@@ -280,7 +283,8 @@ RECUO_ANTES_DE_GIRAR_MM = 120  # cubo que ficou na rua: recua antes de girar 180
 ALINHAR_NA_AZUL = True
 FOLGA_AZUL_MM = 70             # comeca o esquadro 7 cm antes da linha azul (fora dela)
 RECUO_ESQUADRO_MM = 30         # depois da 1a passada, volta isso e esquadra de novo, devagar
-VEL_ESQUADRO_FINO = -20        # 2a passada (precisao). 29/11 (pedido: enquadrar mais devagar): -30 -> -20
+VEL_ESQUADRO_FINO = -25        # 2a passada (precisao). 29/11 (pedido: enquadrar mais devagar): -30 -> -20
+                               # -> -25 (folga: com um lado freado, devagar demais o outro pode nao andar)
 VEL_ESQUADRO = -50             # 1a passada. 29/11: -80 -> -50. Os sensores A e B ficam so 35 mm um do
                                # outro: 1 mm de diferenca na parada de cada lado ja da 1,6 grau. Mais
                                # devagar, cada lado para mais perto da borda (o rumo medido erra menos)

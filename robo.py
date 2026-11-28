@@ -243,11 +243,13 @@ class Robo:
             if restante <= GIRO_TOLERANCIA_GRAUS:
                 break
             v = lento if restante <= GIRO_ZONA_LENTA_GRAUS else rapido
-            if feito < GIRO_RAMPA_GRAUS:
+            t = cron.time()
+            if t < GIRO_RAMPA_MS:
                 # 29/11: comeca devagar e acelera aos poucos. Arrancando de uma vez a toda o robo
                 # escorregava no giro e SAIA DO LUGAR: depois de um giro de 180 a linha azul corrigia
-                # +45..70 mm (+136 com cubo) e na transversal a linha aparecia ~4 cm para o lado
-                v = min(v, GIRO_INICIO + (rapido - GIRO_INICIO) * max(0.0, feito) / GIRO_RAMPA_GRAUS)
+                # +45..70 mm (+136 com cubo) e na transversal a linha aparecia ~4 cm para o lado.
+                # Pelo TEMPO (nao pelo angulo): se demorar a sair do lugar, acelera do mesmo jeito
+                v = min(v, GIRO_INICIO + (rapido - GIRO_INICIO) * t / GIRO_RAMPA_MS)
             self.girar_motores(v * sentido)
             wait(CICLO_MOVIMENTO_MS)
         self.freiar()
@@ -636,10 +638,17 @@ class Robo:
         self.freiar()
         wait(ASSENTAR_MS)
         alvo_antes = self.alvo
-        for _ in range(3):                       # os dois sensores fora da cor antes de comecar
+        for _ in range(5):                       # os dois sensores ANTES da borda para comecar
             a, b = self.ler_ab()
-            b_fora = (b == VERDE) if cor == AMARELO else (b != cor)   # B le o amarelo como branco
-            if a != cor and b_fora:
+            if de is not None:
+                # 29/11: os dois no lado `de` (o verde). So "fora da cor" nao bastava: parado DEPOIS
+                # da linha (passou dela na freada), os sensores ja estavam no branco, a passada ia para
+                # a frente procurando a linha que ficou para tras e o robo saia reto
+                pronto = a == de and b == de
+            else:
+                b_fora = (b == VERDE) if cor == AMARELO else (b != cor)   # B le o amarelo como branco
+                pronto = a != cor and b_fora
+            if pronto:
                 break
             self.re_livre(RECUO_ESQUADRO_MM)
         rumos = []
