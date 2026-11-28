@@ -138,7 +138,10 @@ RE_DEVAGAR_VERMELHO_MM = 60    # depois de ver o vermelho: re devagar ate sair d
 GUIAR_CRUZAMENTOS = True
 LINHAS_VERTICAIS_X = (-750, -450, -150, 150)
 MEIA_LINHA_MM = 10             # o sensor ve o preto na borda da linha
-TOL_CRUZAMENTO_MM = 60         # so corrige se o cruzamento estiver perto do esperado
+TOL_CRUZAMENTO_MM = 120        # so corrige se o cruzamento estiver perto do esperado. 29/11: 60 -> 120:
+                               # depois de um giro de 180 o robo sai 45..70 mm do lugar e a correcao era
+                               # JOGADA FORA (as transversais seguintes eram lidas no x errado). As
+                               # linhas ficam a 300 mm: ate 150 nao confunde uma com a outra
 # Distancia ESTRITA: deslize forte e, se sair da faixa, quase para de andar para frente
 # ate voltar (assim nao encosta nem se afasta das lixeiras).
 VEL_PASSAGEM_LIXEIRAS = -220   # deg/s na passagem pelas lixeiras (era -340: mais tempo para o E corrigir)
@@ -154,8 +157,13 @@ VEL_AJUSTE_LATERAL = 150      # deg/s
 # =============================================================================
 # GIROS E ALINHAMENTO
 # =============================================================================
-GIRO_NORMAL = 550              # 27/11: 420 -> 500; 28/11: 650 -> 750 -> 550 (entortava). Os ultimos GIRO_ZONA_LENTA_GRAUS
+GIRO_NORMAL = 450              # 27/11: 420 -> 500; 28/11: 650 -> 750 -> 550 (entortava); 29/11: 550 -> 450
+                               # (o giro rapido tirava o robo do lugar). Os ultimos GIRO_ZONA_LENTA_GRAUS
                                # continuam a 260 e o alinhamento fino acerta o resto
+GIRO_INICIO = 150              # 29/11: o giro comeca a isso e acelera ate GIRO_NORMAL nos primeiros...
+GIRO_RAMPA_GRAUS = 30          # ...graus (arrancar a toda escorregava as rodas)
+GIRO_COM_CUBO_DEVAGAR = True   # 29/11: com cubo na garra os giros da coleta usam as velocidades do amarelo
+                               # (240/160): depois de pegar, a linha azul corrigia ate +136 mm
 GIRO_LENTO = 260
 GIRO_NORMAL_AMARELO = 240      # giro logo apos o amarelo (mais devagar)
 GIRO_LENTO_AMARELO = 160
@@ -193,8 +201,8 @@ REALINHAR_MAX = 6
 # Andar na coleta
 VEL_COLETA = 400               # na rua (seguindo a linha / guiando pelos cruzamentos).
                                # 260 -> 340; 28/11: 450 -> 400 (rampas 75/165 mm)
-VEL_COLETA_LIVRE = 550         # 28/11: 850 -> 650 (escorregava e chegava torto na rua); 29/11 (pedido:
-                               # mais reto na area verde): 650 -> 550
+VEL_COLETA_LIVRE = 450         # 28/11: 850 -> 650 (escorregava e chegava torto na rua); 29/11 (pedido:
+                               # mais reto na area verde / no ecoponto): 650 -> 550 -> 450
                                # retas LIVRES (area verde, res longas, sem linha nem cruzamento).
                                # Acelera e freia na mesma taxa (rampa mais comprida).
                                # 27/11: 520; 28/11: 750 -> 850. Parando fora do lugar no verde: 650
@@ -238,11 +246,8 @@ Y_VERMELHO_OESTE = 730
 RECUO_DESCER_MM = 25           # depois de ler a cor: recua isso, desce a garra aberta e volta
                                # (nunca desce a garra em cima do cubo)
 RECUO_PEGAR_MM = 20            # le a cor e desce a garra com o cubo 20 mm mais longe
-GIRAR_NA_ENCRUZILHADA = False  # pegou na rua -> o centro ia para a encruzilhada atras da casa (as
-                               # vezes de RE) antes de girar 180. 28/11 (pedido): desligado -> pega,
-                               # gira ali mesmo e segue para o Ecoponto
-AVANCO_DEPOIS_PEGAR_MAX_MM = 220  # nunca anda mais que isso (nao chega no cubo da proxima casa)
-AVANCO_DEPOIS_PEGAR_MM = 0     # pegou: anda isso antes de girar 180 (28/11: 0 = so gira e segue)
+# (28/11, pedido: pegou na rua -> gira ali mesmo e segue para o Ecoponto, sem andar antes de girar;
+# 29/11 o codigo desligado de "andar ate a encruzilhada / andar X mm depois de pegar" foi removido)
 AVANCO_PEGAR_MM = 15           # depois de descer, avanca isso e fecha (era 20: fecha 5 mm mais longe)
 VEL_APROX_PEGAR = 60
 PROCURAR_CUBO_MM = 32          # o A nao viu nada: avanca devagar ate isso procurando o cubo.
@@ -284,12 +289,24 @@ TIMEOUT_ESQUADRO_MS = 7000     # 29/11: 4000 -> 7000 (as passadas ficaram mais d
 ESQUADRO_MAX_CORRECAO_GRAUS = 20
 ESQUADRO_GIRO_MAX_GRAUS = 10   # numa passada, se girar mais que isso: um sensor nao acha a borda
 ESQUADRO_PASSADAS_IGUAIS = 1.5 # as 2 passadas dao o mesmo rumo (graus): esquadro confiavel
-ESQUADRO_DERIVA_FILTRO = 0.3   # parte do erro do esquadro que vira correcao do rumo. 28/11: 0.5 -> 0.3:
-                               # a linha azul mediu -2,7 e +1,5 em ruas seguidas (ruido do esquadro);
-                               # com metade, o robo entortava ~1,3 grau a cada rua
+ESQUADRO_CONFIA_DUPLO = 1.0    # 29/11 (pedido: "se calibra e depois anda"): esquadro com 2 passadas iguais
+                               # vale INTEIRO: o robo fica como esquadrou e o rumo da arena passa a ser
+                               # esse. Com 0.3 ele se alinhava na linha e virava de volta (enviesado). As
+                               # passadas ficaram mais devagar (-50/-20): o esquadro erra menos
+ESQUADRO_DERIVA_FILTRO = 0.3   # esquadro de 1 passada so (a 2a nao achou a borda): vale so essa parte,
+                               # e so se for ate ESQUADRO_CONFIAVEL_GRAUS (pode ser ruido)
 # PRIMEIRO PONTO (27/11, sempre ligado): o 1o esquadro confiavel na linha azul (2 passadas
-# iguais) fixa o rumo da arena. Os outros esquadros (azul e verde;vermelho) acertam a POSICAO
-# e, se confiaveis, corrigem ESQUADRO_DERIVA_FILTRO da deriva. A linha preta so desliza de lado.
+# iguais) fixa o rumo da arena. Os outros esquadros (azul, verde;vermelho e divisa verde;amarelo)
+# acertam a POSICAO e o rumo (ESQUADRO_CONFIA_DUPLO). A linha preta so desliza de lado.
+CALIBRAR_NO_ECOPONTO = True    # 29/11 (pedido): antes de ir para outra rua (e depois de cada entrega), parado
+                               # no meio da area verde virado para as lixeiras, esquadra na divisa
+                               # verde;amarelo, acerta o rumo e SO ENTAO anda. (Virado para a cidade, no
+                               # comeco da coleta, nao calibra: gira logo para o vermelho)
+ESQUADRAR_NA_DIVISA = True     # 29/11: na entrega, ESQUADRA na divisa verde;amarelo (antes so andava ate
+                               # ver o amarelo): chega reto na lixeira. Depois de soltar, calibra de novo
+                               # na divisa (CALIBRAR_NO_ECOPONTO) antes de voltar para a coleta
+LIMITE_CALIBRAR_MM = 75        # calibrando: cada passada anda no maximo isso (a divisa fica ~56 mm a
+                               # frente dos sensores; a garra nao chega nas lixeiras)
 ESQUADRAR_NA_PARTIDA = True   # comecou vendo o vermelho ou o amarelo: esquadra nessa borda antes de girar
 ESQUADRAR_NO_VERMELHO = True   # coleta: esquadra na borda verde;vermelho antes de cada rua
 ACHAR_VERMELHO_ANTES = True    # 27/11: antes desse esquadro anda devagar ate VER o vermelho e volta

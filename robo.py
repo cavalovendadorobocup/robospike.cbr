@@ -243,6 +243,11 @@ class Robo:
             if restante <= GIRO_TOLERANCIA_GRAUS:
                 break
             v = lento if restante <= GIRO_ZONA_LENTA_GRAUS else rapido
+            if feito < GIRO_RAMPA_GRAUS:
+                # 29/11: comeca devagar e acelera aos poucos. Arrancando de uma vez a toda o robo
+                # escorregava no giro e SAIA DO LUGAR: depois de um giro de 180 a linha azul corrigia
+                # +45..70 mm (+136 com cubo) e na transversal a linha aparecia ~4 cm para o lado
+                v = min(v, GIRO_INICIO + (rapido - GIRO_INICIO) * max(0.0, feito) / GIRO_RAMPA_GRAUS)
             self.girar_motores(v * sentido)
             wait(CICLO_MOVIMENTO_MS)
         self.freiar()
@@ -547,7 +552,7 @@ class Robo:
         ok = isinstance(st, tuple) and len(st) >= 9 and st[8] == ASSINATURA_RADIO
         return st[2] if ok else None
 
-    def _passada_borda(self, cor, vel, de=None):
+    def _passada_borda(self, cor, vel, de=None, limite=LIMITE_ESQUADRO_GRAUS):
         """Anda devagar para a frente; cada lado para quando o SEU sensor de baixo
         (A esq, B dir) passa da cor `de` (ex.: VERDE) para `cor` (ex.: AZUL): a borda
         entre as duas. True se os dois acharam. Se girar demais, desiste (nao sai do eixo)."""
@@ -595,7 +600,7 @@ class Robo:
                         else:
                             self.freiar_lado_dir()
                         continue
-                if abs(frentes[i].angle() - ini[i]) > LIMITE_ESQUADRO_GRAUS or \
+                if abs(frentes[i].angle() - ini[i]) > limite or \
                         cron.time() > TIMEOUT_ESQUADRO_MS:
                     self.freiar()
                     print("  !! esquadro em %s: o sensor %s nao achou a borda" % (cor, "AB"[i]))
@@ -617,13 +622,17 @@ class Robo:
         self.freiar()
         wait(ASSENTAR_MS)
 
-    def esquadrar_na_borda(self, cor, de=None):
+    def esquadrar_na_borda(self, cor, de=None, limite_mm=None):
         """Na borda reta entre duas cores do chao (ex.: verde;azul, verde;vermelho):
         volta um pouco e anda ate cada sensor de baixo entrar na cor (2 passadas, a 2a
         devagar). O rumo medido vira o alvo: o robo fica a 90 graus da borda.
-        self.esquadro_corr = quanto o rumo mudou (None se nao esquadrou)."""
+        self.esquadro_corr = quanto o rumo mudou (None se nao esquadrou).
+        self.esquadro_na_borda = os sensores ficaram NA borda (a ultima passada achou).
+        limite_mm: quanto cada passada anda no maximo (perto das lixeiras: nao encosta)."""
         self.esquadro_corr = None
         self.esquadro_duplo = False
+        self.esquadro_na_borda = False
+        limite = LIMITE_ESQUADRO_GRAUS if limite_mm is None else limite_mm / MM_POR_GRAU
         self.freiar()
         wait(ASSENTAR_MS)
         alvo_antes = self.alvo
@@ -639,9 +648,11 @@ class Robo:
                 self.alvo = rumos[-1]
                 self.reiniciar_pid()
                 self.re_livre(RECUO_ESQUADRO_MM)
-            if not self._passada_borda(cor, vel, de):
+                self.esquadro_na_borda = False
+            if not self._passada_borda(cor, vel, de, limite):
                 break
             rumos.append(self.rumo())
+            self.esquadro_na_borda = True
         if not rumos:
             self.alvo = alvo_antes
             self.alinhar_fino(25, parar_no_vermelho=False)
