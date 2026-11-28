@@ -338,9 +338,10 @@ CURTO_ESCURO = 0.55            # "linha" = mais escuro que 55% do branco lido no
 # Mais de um cubo na mesma lixeira: cada um e solto num lugar diferente ao longo dela (y).
 # A lixeira tem ~16 cm: o 1o cubo vai 3 cm para um lado e o 2o 3 cm para o outro.
 # (era 0, -45: o 1o no meio e o 2o a 5 mm dele -> a garra derrubava o 1o)
-LUGARES_NA_LIXEIRA_MM = (36, -36, 0)   # a partir do MEIO MEDIDO da lixeira: os 2 cubos um de cada
-                               # lado do meio. 28/11: +-28 -> +-36 (pedido: o 2o caia em cima do 1o):
-                               # 2,2 cm entre os dois e ~2 cm ate a ponta da lixeira (16 cm)
+LUGARES_NA_LIXEIRA_MM = (32, -32, 0)   # a partir do MEIO MEDIDO da lixeira: os 2 cubos um de cada
+                               # lado do meio. 28/11: +-28 -> +-36 (pedido: o 2o caia em cima do 1o).
+                               # 29/11: +-36 -> +-32 (caiam nas pontas): 1,4 cm entre os dois e 2,3 cm
+                               # ate a ponta da plataforma (16 cm)
 MEIO_MAX_DESVIO_MM = 60        # meio medido mais longe que isso do mapa = leitura ruim: usa o mapa
 RE_ANTES_DE_SOLTAR_MM = 8      # chegou na lixeira: da uma re de milimetros e so entao solta
 # Chegar na lixeira pela divisa verde;amarelo (medida: a lixeira fica a 12 cm dela). O robo
@@ -371,8 +372,11 @@ SENSOR_LATERAL_X_MM = -26      # E/F a frente (+) ou atras (-) do centro. 28/11 
                                # cubo da transversal (E = 2000): nunca lia. Ajuste aqui se precisar
 USAR_F_NA_TRANSVERSAL = True   # 28/11: o E nao viu o cubo mas o F (cor, ao lado do E) leu uma cor de
                                # cubo -> conta como cubo (o sensor A confirma de perto antes de pegar)
-AJUSTE_LIXEIRAS_MM = 25       # so para a CONTAGEM das lixeiras: soma ao y estimado de cada uma (na
-                               # passagem elas sairam sempre ~25 mm antes do lugar: freada no vermelho)
+AJUSTE_LIXEIRAS_MM = 8        # so para a CONTAGEM das lixeiras: soma ao y estimado (e ao MEIO medido) de
+                               # cada uma. 28/11: 25 (elas sairam ~25 mm antes do lugar). 29/11: 25 -> 8:
+                               # nos 2 ultimos logs o meio medido saiu em media 17 mm ALEM da lixeira
+                               # (+1..+28): somado aos 36 mm do lugar do cubo, a ponta do cubo ficava a
+                               # ate 89 mm do meio e a plataforma acaba em 80 -> o cubo caia na ponta
 DIST_CUBO_LATERAL_MM = 150     # E <= isto = cubo ao lado (28/11: 100 -> 150; cubos leram 40..69,
                                # transversal vazia leu 226 ou mais)
 RE_TRANSVERSAL_MAX_MM = 200   # transversal atras do robo: volta de re ate isso para olhar
