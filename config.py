@@ -55,9 +55,9 @@ PRETO_V_MAX = 30               # 27/11 (luz 85%): preto A V 14..22, B V 20..26 (
 BRANCO_S_MAX, BRANCO_V_MIN = 40, 50
 REFERENCIA_VENCE_DESCONHECIDO = True   # um sensor numa cor da rota e o outro desconhecido: vale a cor
 
-CICLO_MS = 15                  # ciclo da rota (29/11: 25 -> 15, mais leituras das cores do chao)
+CICLO_MS = 25                  # ciclo da rota (29/11: 25 -> 15 -> 25: com 15 ele ficava parando e lendo)
 CICLO_MOVIMENTO_MS = 20        # ciclo do alinhamento fino (pulsos curtos demais travam o robo)
-CICLO_LEITURA_MS = 10          # 29/11: retas, giros, esquadros e deslizes leem os sensores a cada 10 ms (eram 20):
+CICLO_LEITURA_MS = 20          # retas, giros, esquadros e deslizes. 29/11: 20 -> 10 -> 20 (com 10 ficava parando e lendo).
                                # o dobro de leituras -> a linha, os cruzamentos e as bordas sao vistos antes
 CONFIRMACOES_COR = 3           # leituras iguais para confirmar uma cor
 CONFIRMACOES_AMARELO = 1       # amarelo confirma na 1a leitura (vira logo)
