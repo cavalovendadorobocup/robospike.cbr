@@ -55,8 +55,10 @@ PRETO_V_MAX = 30               # 27/11 (luz 85%): preto A V 14..22, B V 20..26 (
 BRANCO_S_MAX, BRANCO_V_MIN = 40, 50
 REFERENCIA_VENCE_DESCONHECIDO = True   # um sensor numa cor da rota e o outro desconhecido: vale a cor
 
-CICLO_MS = 25                  # ciclo da rota
-CICLO_MOVIMENTO_MS = 20        # ciclo dos giros e movimentos
+CICLO_MS = 15                  # ciclo da rota (29/11: 25 -> 15, mais leituras das cores do chao)
+CICLO_MOVIMENTO_MS = 20        # ciclo do alinhamento fino (pulsos curtos demais travam o robo)
+CICLO_LEITURA_MS = 10          # 29/11: retas, giros, esquadros e deslizes leem os sensores a cada 10 ms (eram 20):
+                               # o dobro de leituras -> a linha, os cruzamentos e as bordas sao vistos antes
 CONFIRMACOES_COR = 3           # leituras iguais para confirmar uma cor
 CONFIRMACOES_AMARELO = 1       # amarelo confirma na 1a leitura (vira logo)
 CONFIRMACOES_AZUL = 1          # a linha azul tem 2 cm: a -340 deg/s (~5 mm por ciclo) os DOIS sensores
@@ -68,8 +70,8 @@ CONFIRMACOES_AZUL = 1          # a linha azul tem 2 cm: a -340 deg/s (~5 mm por 
 # =============================================================================
 # ROTA DO ECOPONTO
 # =============================================================================
-VEL_AVANCO = -370              # deg/s (negativo = frente; era -260 -> -340; 29/11: -370, +9%)
-VEL_TRANSICAO = -370           # um sensor no preto e o outro no branco
+VEL_AVANCO = -400              # deg/s (negativo = frente; era -260 -> -340; 29/11: -370, +9%)
+VEL_TRANSICAO = -400           # um sensor no preto e o outro no branco
 VEL_SAIDA_VERMELHO = 200       # re
 LEITURAS_LIVRES_SAIDA = 3
 RE_ADICIONAL_MS = 300
@@ -206,16 +208,16 @@ REALINHAR_GRAUS = 6            # coleta: saiu > 6 graus, para e realinha
 REALINHAR_MAX = 6
 
 # Andar na coleta
-VEL_COLETA = 440               # 29/11: 400 -> 440 (+10%; as rampas cresceram junto). na rua (seguindo a linha / guiando pelos cruzamentos).
+VEL_COLETA = 480               # 29/11: 400 -> 440 (+10%; as rampas cresceram junto). na rua (seguindo a linha / guiando pelos cruzamentos).
                                # 260 -> 340; 28/11: 450 -> 400 (rampas 75/165 mm)
-VEL_COLETA_LIVRE = 500         # 29/11: 450 -> 500. 28/11: 850 -> 650 (escorregava e chegava torto na rua); 29/11 (pedido:
+VEL_COLETA_LIVRE = 560         # 29/11: 450 -> 500. 28/11: 850 -> 650 (escorregava e chegava torto na rua); 29/11 (pedido:
                                # mais reto na area verde / no ecoponto): 650 -> 550 -> 450
                                # retas LIVRES (area verde, res longas, sem linha nem cruzamento).
                                # Acelera e freia na mesma taxa (rampa mais comprida).
                                # 27/11: 520; 28/11: 750 -> 850. Parando fora do lugar no verde: 650
 VEL_COLETA_LENTA = 120
-DIST_DESACELERAR_MM = 180      # 29/11: 165 -> 180 com VEL_COLETA 440 (freia na mesma taxa, nao escorrega). freia aos poucos nesse trecho final (era 110 com VEL_COLETA 340)
-DIST_ACELERAR_MM = 82          # 29/11: 75 -> 82 (idem). acelera aos poucos nesse trecho inicial (era 50 com 340)
+DIST_DESACELERAR_MM = 195      # 29/11: 165 -> 180 com VEL_COLETA 440 (freia na mesma taxa, nao escorrega). freia aos poucos nesse trecho final (era 110 com VEL_COLETA 340)
+DIST_ACELERAR_MM = 90          # 29/11: 75 -> 82 (idem). acelera aos poucos nesse trecho inicial (era 50 com 340)
 ALINHAR_ANTES_RETA_GRAUS = 1.0  # antes de uma reta alinha se estiver mais torto que 1 grau (como antes)
 VEL_LATERAL = 280              # era 250 -> 330; 29/11 (pedido: mais reto na area verde): 330 -> 280
                                # (andar de lado gira e escorrega o robo; mais devagar, menos)

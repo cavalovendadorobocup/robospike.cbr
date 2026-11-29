@@ -208,7 +208,7 @@ def _passada_esquadro(robo, vel):
                 robo.freiar()
                 print("  !! esquadro: o sensor %s nao achou o azul" % "AB"[i])
                 return False
-        wait(CICLO_MOVIMENTO_MS)
+        wait(CICLO_LEITURA_MS)
     robo.freiar()
     wait(ASSENTAR_MS)
     return True

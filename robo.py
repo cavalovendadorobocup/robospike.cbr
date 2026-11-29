@@ -251,7 +251,7 @@ class Robo:
                 # Pelo TEMPO (nao pelo angulo): se demorar a sair do lugar, acelera do mesmo jeito
                 v = min(v, GIRO_INICIO + (rapido - GIRO_INICIO) * t / GIRO_RAMPA_MS)
             self.girar_motores(v * sentido)
-            wait(CICLO_MOVIMENTO_MS)
+            wait(CICLO_LEITURA_MS)
         self.freiar()
         self.alvo = self.alvo + graus
         self.alinhar_fino(GIRO_ERRO_MAX_GRAUS)
@@ -516,7 +516,7 @@ class Robo:
                 self.rodar_com_lado(vel - c, vel + c, u, True)
             else:
                 self.rodar(vel - c, vel + c)
-            wait(CICLO_MOVIMENTO_MS)
+            wait(CICLO_LEITURA_MS)
         self.freiar()
 
     def lateral(self, dist_mm, vel=VEL_LATERAL):
@@ -614,7 +614,7 @@ class Robo:
                     self.freiar()
                     print("  !! esquadro em %s: o sensor %s nao achou a borda" % (cor, "AB"[i]))
                     return False
-            wait(CICLO_MOVIMENTO_MS)
+            wait(CICLO_LEITURA_MS)
         self.freiar()
         wait(ASSENTAR_MS)
         return True
@@ -726,7 +726,7 @@ class Robo:
                     max_mm = abs(self.lado_mm() - ini) + depois_mm   # o resto, sem parar
             c = pid.correcao() + FF_GIRO_LATERAL * v * SINAL_GIRO_DIREITA
             self._de_lado(v, c)
-            wait(CICLO_MOVIMENTO_MS)
+            wait(CICLO_LEITURA_MS)
         self.freiar()
         wait(ASSENTAR_MS)
         return achou, abs(self.lado_mm() - ini)
