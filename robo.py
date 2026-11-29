@@ -242,7 +242,10 @@ class Robo:
             restante = abs(graus) - feito
             if restante <= GIRO_TOLERANCIA_GRAUS:
                 break
-            v = lento if restante <= GIRO_ZONA_LENTA_GRAUS else rapido
+            # 29/11 (pedido: girar mais rapido e suave): nos ultimos GIRO_ZONA_LENTA_GRAUS a velocidade
+            # desce AOS POUCOS ate a lenta (antes caia de uma vez: tranco e escorregao)
+            v = rapido if restante > GIRO_ZONA_LENTA_GRAUS else (
+                lento + (rapido - lento) * restante / GIRO_ZONA_LENTA_GRAUS)
             t = cron.time()
             if t < GIRO_RAMPA_MS:
                 # 29/11: comeca devagar e acelera aos poucos. Arrancando de uma vez a toda o robo
@@ -504,9 +507,6 @@ class Robo:
                 e = vb / wb - va / wa
                 if abs(e) > LINHA_ZONA_MORTA:
                     u = -U_LINHA * max(-1.0, min(1.0, e / LINHA_ERRO_CHEIO))
-                if DEBUG_RETA and self.cron_dbg.time() >= 500:
-                    self.cron_dbg.reset()
-                    print("  linha: A %d/%d B %d/%d desliza %d" % (va, wa, vb, wb, u))
             elif lim is not None:
                 if va < lim and vb >= lim:       # linha encostou no A (esquerda)
                     u = -U_LINHA

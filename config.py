@@ -165,7 +165,7 @@ VEL_AJUSTE_LATERAL = 150      # deg/s
 # =============================================================================
 # GIROS E ALINHAMENTO
 # =============================================================================
-GIRO_NORMAL = 490              # 27/11: 420 -> 500; 28/11: 650 -> 750 -> 550 (entortava); 29/11: 550 -> 450 -> 490 (com a rampa)
+GIRO_NORMAL = 560              # 27/11: 420 -> 500; 28/11: 650 -> 750 -> 550 (entortava); 29/11: 550 -> 450 -> 490 (com a rampa)
                                # (o giro rapido tirava o robo do lugar). Os ultimos GIRO_ZONA_LENTA_GRAUS
                                # continuam a 260 e o alinhamento fino acerta o resto
 GIRO_INICIO = 150              # 29/11: o giro comeca a isso e acelera ate GIRO_NORMAL nos primeiros...
@@ -176,7 +176,7 @@ GIRO_COM_CUBO_DEVAGAR = True   # 29/11: com cubo na garra os giros da coleta usa
 GIRO_LENTO = 260
 GIRO_NORMAL_AMARELO = 240      # giro logo apos o amarelo (mais devagar)
 GIRO_LENTO_AMARELO = 160
-GIRO_ZONA_LENTA_GRAUS = 45     # 28/11: 35 -> 40 -> 45 (o giro rapido ficou mais rapido: freia antes)
+GIRO_ZONA_LENTA_GRAUS = 50     # 28/11: 35 -> 40 -> 45; 29/11: 50 e a velocidade desce aos poucos nela (giro 560, suave)
 GIRO_TOLERANCIA_GRAUS = 3
 GIRO_SENTIDO_ERRADO_GRAUS = 5
 GIRO_ERRO_MAX_GRAUS = 25       # sobra maior que isso depois do giro = parada segura
