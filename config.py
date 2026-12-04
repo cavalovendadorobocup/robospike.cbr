@@ -124,15 +124,7 @@ BORDA_LONGE_MAX_MM = 40        # B fora do verde: desliza no maximo isso para fo
 K_LINHA_OESTE = 6              # deg/s de deslize por mm fora da linha
 U_MAX_LINHA_OESTE = 60         # deg/s no maximo
 E_CONFIAVEL_MM = 44           # abaixo disso o E nao mede direito (minimo ~40)
-# CALIBRACAO do F nas lixeiras: coloque as 5 lixeiras NESTA ordem (a 1a e a que o robo
-# passa primeiro na rota) e rode com CALIBRAR_LIXEIRAS = True. O robo mede o HSV de cada
-# uma e imprime as linhas prontas para colar no HSV_F do garra_cores.py.
-# NA PARTIDA (lixeiras fora de ordem): CALIBRAR_LIXEIRAS = False -> a cor vem do F.
-CALIBRAR_LIXEIRAS = False      # calibrado na mao em 24/11 (calibrar_hsv.py)
-ORDEM_CALIBRACAO = ("VERDE", "MARROM", "AZUL", "AMARELO", "VERMELHO")
-MARGEM_CALIB_H = 8             # folga somada a faixa medida (H em graus)
-MARGEM_CALIB_S = 10
-MARGEM_CALIB_V = 4
+# (29/11: o modo de calibracao das lixeiras saiu do programa da partida: calibre o F com o calibrar_hsv.bat)
 # Referencia no vermelho (depois de ler as lixeiras): vira para o vermelho, anda ate os
 # sensores de baixo verem vermelho e da re ate o CENTRO do robo ficar a esta distancia
 # dele (a 1a rua fica a ~13 cm do vermelho). Depois gira 90 para o azul.
@@ -165,7 +157,7 @@ VEL_AJUSTE_LATERAL = 150      # deg/s
 # =============================================================================
 # GIROS E ALINHAMENTO
 # =============================================================================
-GIRO_NORMAL = 560              # 27/11: 420 -> 500; 28/11: 650 -> 750 -> 550 (entortava); 29/11: 550 -> 450 -> 490 (com a rampa)
+GIRO_NORMAL = 650              # 27/11: 420 -> 500; 28/11: 650 -> 750 -> 550 (entortava); 29/11: 550 -> 450 -> 490 -> 560 -> 650 (com a rampa e a freada suave)
                                # (o giro rapido tirava o robo do lugar). Os ultimos GIRO_ZONA_LENTA_GRAUS
                                # continuam a 260 e o alinhamento fino acerta o resto
 GIRO_INICIO = 150              # 29/11: o giro comeca a isso e acelera ate GIRO_NORMAL nos primeiros...
@@ -219,7 +211,8 @@ VEL_COLETA_LENTA = 120
 DIST_DESACELERAR_MM = 195      # 29/11: 165 -> 180 com VEL_COLETA 440 (freia na mesma taxa, nao escorrega). freia aos poucos nesse trecho final (era 110 com VEL_COLETA 340)
 DIST_ACELERAR_MM = 90          # 29/11: 75 -> 82 (idem). acelera aos poucos nesse trecho inicial (era 50 com 340)
 ALINHAR_ANTES_RETA_GRAUS = 1.0  # antes de uma reta alinha se estiver mais torto que 1 grau (como antes)
-VEL_LATERAL = 280              # era 250 -> 330; 29/11 (pedido: mais reto na area verde): 330 -> 280
+VEL_ENTREGA_FATOR = 1.2        # 29/11 (pedido): +20% nas retas e no andar de lado da entrega (ida, lixeiras e volta ao verde)
+VEL_LATERAL = 280             # era 250 -> 330; 29/11 (pedido: mais reto na area verde): 330 -> 280
                                # (andar de lado gira e escorrega o robo; mais devagar, menos)
 KP_LATERAL = 15
 FF_GIRO_LATERAL = -0.235       # medido: o andar de lado pede essa correcao fixa
@@ -286,25 +279,32 @@ CENTRAR_EXTRA_MM = 8          # 28/11: depois do sensor sair da linha, desliza m
                                # = (35 mm entre A e B - 20 mm de linha) / 2 -> linha NO MEIO.
                                # Antes parava com a linha encostada no sensor (torta para um lado)
 PEGAR_PRETO_TRANSVERSAL = True # transversal: o E viu cubo e o A leu nada -> tenta pegar (cubo preto le como vazio)
+ENTRAR_CENTRAR_MM = 40         # 29/11: depois do esquadro na linha azul, entra isso na rua e centra na linha preta
 CENTRAR_MAX_MM = 40            # 29/11: centrar na linha medindo as 2 bordas: desliza ate isso para cada lado
 PROCURAR_PRETO_LADO_MM = 80    # (<= 0 DESLIGA a busca) transversal: depois de girar, desliza ate isso para a direita procurando o preto
 CHEGA_RELER_MM = 10            # cor incerta: chega isso e le de novo (ate 2 vezes)
-RECUO_ANTES_DE_GIRAR_MM = 120  # cubo que ficou na rua: recua antes de girar 180
+RECUO_ANTES_DE_GIRAR_MM = 90   # cubo que ficou na rua: recua antes de girar 180. 29/11: 120 -> 60 -> 90 (com 60 o giro
+                               # acertava o cubo que ficou: sem plataforma/branco; com 120 a re acertava os de tras)
+                               # maior a re de 12 cm acertava os cubos de tras)
 
 # Esquadro na linha azul (corrige o giroscopio e a distancia ao entrar na cidade)
 ALINHAR_NA_AZUL = True
-FOLGA_AZUL_MM = 70             # comeca o esquadro 7 cm antes da linha azul (fora dela)
-RECUO_ESQUADRO_MM = 30         # depois da 1a passada, volta isso e esquadra de novo, devagar
+FOLGA_AZUL_MM = 50             # comeca o esquadro 5 cm antes da linha azul (fora dela). 29/11: 70 -> 50 (mais rapido)
+RECUO_ESQUADRO_MM = 20         # depois da 1a passada, volta isso e esquadra de novo, devagar. 29/11: 30 -> 20 (mais rapido)
 VEL_ESQUADRO_FINO = -25        # 2a passada (precisao). 29/11 (pedido: enquadrar mais devagar): -30 -> -20
                                # -> -25 (folga: com um lado freado, devagar demais o outro pode nao andar)
-VEL_ESQUADRO = -50             # 1a passada. 29/11: -80 -> -50. Os sensores A e B ficam so 35 mm um do
+VEL_ESQUADRO_LIXEIRAS = -50    # 1a passada na divisa amarela (de frente para as lixeiras): devagar, nao passa da borda
+VEL_ESQUADRO = -80             # 1a passada (so CHEGA na borda: quem mede e a 2a). 29/11: -80 -> -50 -> -80 (demorava). Os sensores A e B ficam so 35 mm um do
                                # outro: 1 mm de diferenca na parada de cada lado ja da 1,6 grau. Mais
                                # devagar, cada lado para mais perto da borda (o rumo medido erra menos)
 LIMITE_ESQUADRO_GRAUS = 300
 TIMEOUT_ESQUADRO_MS = 7000     # 29/11: 4000 -> 7000 (as passadas ficaram mais devagar)
-ESQUADRO_MAX_CORRECAO_GRAUS = 20
+ESQUADRO_MAX_LARGADA_GRAUS = 20  # na largada/rota (linha azul, borda da partida) o robo foi posto na mao: ate 20
+ESQUADRO_MAX_CORRECAO_GRAUS = 8  # 29/11: 20 -> 8: o robo ja chega quase reto (rumo da arena); mais que isso e leitura
+                               # errada de um sensor -> nao vale (era quando ele "se enquadrava torto")
 ESQUADRO_GIRO_MAX_GRAUS = 10   # numa passada, se girar mais que isso: um sensor nao acha a borda
-ESQUADRO_PASSADAS_IGUAIS = 1.5 # as 2 passadas dao o mesmo rumo (graus): esquadro confiavel
+ESQUADRO_PASSADAS_IGUAIS = 2.5 # as 2 passadas dao o mesmo rumo (graus): esquadro confiavel. 29/11: 1.5 -> 2.5 (a 1a
+                               # agora e rapida e menos precisa; o rumo que vale e o da 2a, devagar)
 ESQUADRO_CONFIA_DUPLO = 1.0    # 29/11 (pedido: "se calibra e depois anda"): esquadro com 2 passadas iguais
                                # vale INTEIRO: o robo fica como esquadrou e o rumo da arena passa a ser
                                # esse. Com 0.3 ele se alinhava na linha e virava de volta (enviesado). As
@@ -366,8 +366,9 @@ LINHA_BRANCO_MIN = 80          # 29/11: comecando uma reta, V acima disso = chao
 COMPRIMENTO_PLATAFORMA_MM = 160
 PROFUNDIDADE_PLATAFORMA_MM = 50
 # 29/11 (pedido: usar as medidas da regra): cada cubo no MEIO de uma METADE da plataforma -> +-40 mm
-# do meio (C/4): 3 cm entre os dois cubos e 1,5 cm ate cada ponta. O 3o (raro) fica no meio.
-LUGARES_NA_LIXEIRA_MM = (COMPRIMENTO_PLATAFORMA_MM // 4, -(COMPRIMENTO_PLATAFORMA_MM // 4), 0)
+# do meio (C/4): 3 cm entre os dois cubos e 1,5 cm ate cada ponta. O 3o (29/11, pedido): no lugar do 1o
+# (no meio ele caia entre os dois e derrubava os dois).
+LUGARES_NA_LIXEIRA_MM = (40, -40, 40)      # = +C/4, -C/4, +C/4
 MEIO_MAX_DESVIO_MM = 60        # meio medido mais longe que isso do mapa = leitura ruim: usa o mapa
 RE_ANTES_DE_SOLTAR_MM = 8      # chegou na lixeira: da uma re de milimetros e so entao solta
 # Chegar na lixeira pela divisa verde;amarelo (medida: a lixeira fica a 12 cm dela). O robo
@@ -409,11 +410,13 @@ DIST_CUBO_LATERAL_MM = 150     # E <= isto = cubo ao lado (28/11: 100 -> 150; cu
 RE_TRANSVERSAL_MAX_MM = 200   # transversal atras do robo: volta de re ate isso para olhar
                                # (D3/E3: de x=-255 ate -150 = 105 mm. 28/11: 120 -> 200: rua bloqueada
                                # por um cubo, a transversal de tras ficava a ~185 mm e nao era olhada)
-TRASEIRA_MM = 90               # do centro do robo ate a traseira: de re, para 3,5 cm antes do cubo
+TRASEIRA_MM = 110              # do centro do robo ate a traseira (90) + folga: de re, para antes do cubo. 29/11: 90 -> 110
+                               # (mais rapido, de re ele passava do ponto e acertava os cubos de tras)
 REVISAO_FINAL = True           # 28/11: depois das 5 ruas, se sobrar tempo, passa de novo por elas
                                # (de baixo para cima) procurando cubo nao lido ou reposto
 TEMPO_PARTIDA_MS = 720000      # a partida tem 12 min, contados do BLUETOOTH na largada
-TEMPO_RUA_REVISAO_MS = 75000   # so revisa mais uma rua se faltar pelo menos isso
+TEMPO_RUA_REVISAO_MS = 1000    # so revisa mais uma rua se faltar pelo menos isso. 29/11 (pedido): 75000 -> 1000 =
+                               # o loop vai ate o fim dos 12 min (o juiz para o robo no fim)
 LEITURAS_LATERAL = 8          # parado na transversal (28/11: 5 -> 8; 2 perto ja = cubo)
 F_V_MIN_CUBO = 5               # 28/11: cor do F so conta como CUBO da transversal com V >= isto e
                                # 2 leituras (V 2..3 = cor fraca de longe, ex. cubo do quadrado do meio)

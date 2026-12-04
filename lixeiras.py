@@ -6,8 +6,7 @@
 # Na PARTIDA as lixeiras ficam em qualquer ordem: a cor de cada uma e a que o F mais leu.
 # Achando as 5, a 1a que passa e a de y = -520, e assim por diante; senao, a posicao vem
 # da distancia andada. Cor nao lida: a coleta entrega numa lixeira sem cor (uma por cor).
-# CALIBRACAO (CALIBRAR_LIXEIRAS = True): as lixeiras estao na ORDEM_CALIBRACAO; o robo
-# mede o HSV de cada uma e imprime as faixas prontas para o HSV_F do garra_cores.py.
+# (Calibrar o F nas lixeiras: calibrar_hsv.bat.)
 # As leituras ficam em espaco fixo (o hub tem pouca memoria).
 
 from pybricks.tools import StopWatch
@@ -21,8 +20,6 @@ CONFIAVEL = [False] # achou as 5 lixeiras: cores pela ordem conhecida
 CONHECIDAS = [False] # sabe com certeza quais lixeiras EXISTEM (cor sem lixeira = nao mexe)
 ACHADAS = []        # y de todas as lixeiras achadas (com ou sem cor)
 MEIO = {}           # y da lixeira (do mapa) -> y do MEIO medido na passagem (onde soltar)
-HSV_POR_COR = {}    # cor -> (h, s, v) mediano que o F mediu (so na calibracao)
-FAIXA_POR_COR = {}  # cor -> (h1, h2, s1, s2, v1, v2) para o HSV_F (so na calibracao)
 
 MAX_AMOSTRAS = 800
 _n = [0]
@@ -214,28 +211,6 @@ def _hsv_do_grupo(g):
     return (_mediana(hs) % 360, _mediana(ss), _mediana(vs))
 
 
-def _faixa_do_grupo(g, cor):
-    """Faixa (h1, h2, s1, s2, v1, v2) para o HSV_F: de 10% a 90% das leituras + folga.
-    S e V maximos ficam em 100 (como no HSV_F; mais perto le mais forte), menos no PRETO."""
-    hs, ss, vs = _leituras_hsv(g)
-    if len(hs) < 3:
-        return None
-    hs.sort(); ss.sort(); vs.sort()
-    n = len(hs)
-    a, b = n // 10, (n * 9) // 10
-    b = min(b, n - 1)
-    h1, h2 = hs[a] - MARGEM_CALIB_H, hs[b] + MARGEM_CALIB_H
-    if h2 - h1 >= 360:
-        h1, h2 = 0, 360
-    else:
-        h1, h2 = h1 % 360, h2 % 360
-    s1 = max(0, ss[a] - MARGEM_CALIB_S)
-    s2 = min(100, ss[b] + MARGEM_CALIB_S) if cor == "PRETO" else 100
-    v1 = max(0, vs[a] - MARGEM_CALIB_V)
-    v2 = min(100, vs[b] + MARGEM_CALIB_V) if cor == "PRETO" else 100
-    return (h1, h2, s1, s2, v1, v2)
-
-
 def _dar_cores(votos, slots):
     """Sem a ordem: a leitura mais forte ganha primeiro; cor repetida fica com a 2a."""
     pares = []
@@ -279,25 +254,17 @@ def contar():
     else:
         slots = [_slot_mais_perto(e) for e in estimado]
         modo = "pela distancia (achou %d de %d)" % (len(grupos), len(SLOTS_Y))
-    calibrando = CALIBRAR_LIXEIRAS and todas and len(ORDEM_CALIBRACAO) == len(SLOTS_Y)
-    if CALIBRAR_LIXEIRAS and not calibrando:
-        print("  !! CALIBRACAO: precisa ver as 5 lixeiras (viu %d): nao calibrou" % len(grupos))
-    if calibrando:
-        cor_de = list(ORDEM_CALIBRACAO)
-        usadas = {}
-        for i in range(len(slots)):
-            usadas[cor_de[i]] = slots[i]
-        modo += " - CALIBRACAO (%s)" % ", ".join(ORDEM_CALIBRACAO)
-    else:
-        cor_de, usadas = _dar_cores(votos, slots)
-        mudas = [i for i in range(len(grupos)) if cor_de[i] == "INCERTA" and not votos[i]]
-        if len(mudas) == 1 and "PRETO" not in usadas and slots[mudas[0]] not in usadas.values():
-            # a lixeira PRETA nao reflete: o E ve a lixeira, mas o F le "nada". Uma so assim = a preta
-            i = mudas[0]
-            cor_de[i] = "PRETO"
-            usadas["PRETO"] = slots[i]
-            PROVAVEL["PRETO"] = slots[i]
-            print("  lixeira em y=%d: o E viu, o F leu 'nada' -> e a PRETA" % slots[i])
+    # (29/11: o modo de calibracao das lixeiras saiu daqui -- espaco no programa; calibre o F
+    # com o calibrar_hsv.bat)
+    cor_de, usadas = _dar_cores(votos, slots)
+    mudas = [i for i in range(len(grupos)) if cor_de[i] == "INCERTA" and not votos[i]]
+    if len(mudas) == 1 and "PRETO" not in usadas and slots[mudas[0]] not in usadas.values():
+        # a lixeira PRETA nao reflete: o E ve a lixeira, mas o F le "nada". Uma so assim = a preta
+        i = mudas[0]
+        cor_de[i] = "PRETO"
+        usadas["PRETO"] = slots[i]
+        PROVAVEL["PRETO"] = slots[i]
+        print("  lixeira em y=%d: o E viu, o F leu 'nada' -> e a PRETA" % slots[i])
     # Confiavel: o F leu a cor de TODAS as lixeiras que o E viu (3, 4 ou 5, qualquer
     # ordem) e cada uma cai perto de uma posicao de lixeira (sem duas na mesma).
     bem_lidas = all([c != "INCERTA" for c in cor_de]) and len(usadas) == len(grupos)
@@ -330,23 +297,6 @@ def contar():
         MEIO[slots[i]] = meio
         print("  LIXEIRA %d | y = %5d (meio medido %5d) | %-9s| F leu: %s | HSV: %s" % (
             i + 1, slots[i], meio, cor_de[i], votos[i], hsv[i]))
-        if calibrando:
-            if hsv[i] is not None:
-                HSV_POR_COR[cor_de[i]] = hsv[i]
-            f = _faixa_do_grupo(grupos[i], cor_de[i])
-            if f is not None:
-                FAIXA_POR_COR[cor_de[i]] = f
-    if calibrando:
-        print("")
-        print("  ===== CALIBRACAO DO F: cole no HSV_F do garra_cores.py =====")
-        print("  #           (h1,  h2,  s1,  s2,  v1,  v2)   mediana (h, s, v)")
-        for cor in ORDEM_CALIBRACAO:
-            if cor in FAIXA_POR_COR:
-                print('      "%s": (%d, %d, %d, %d, %d, %d),   # %s' % (
-                    (cor,) + FAIXA_POR_COR[cor] + (HSV_POR_COR.get(cor),)))
-            else:
-                print("      # %s: poucas leituras, nao deu para medir" % cor)
-        print("  (depois da calibracao: CALIBRAR_LIXEIRAS = False no config.py)")
     limpar()                                     # libera para o resto da partida
     print("  Onde fica cada cor: " + ", ".join(
         ["%s y=%d" % (c, POR_COR[c]) for c in sorted(POR_COR, key=lambda c: POR_COR[c])]))

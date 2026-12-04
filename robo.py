@@ -58,6 +58,7 @@ class Robo:
                                 observe_channels=[CANAL_STATUS])
             self.radio = self.hub.ble
         self.hub.system.set_stop_button((Button.CENTER, Button.BLUETOOTH))
+        self.fator_vel = 1.0                     # > 1 so na entrega (VEL_ENTREGA_FATOR)
 
         self.sensor_esq = ColorSensor(PORTA_SENSOR_ESQ)
         self.sensor_dir = ColorSensor(PORTA_SENSOR_DIR)
@@ -408,8 +409,6 @@ class Robo:
                 # parte ele nem seguia), o outro no branco: segue; o deslize traz a linha para o meio
                 lim = claro * CURTO_ESCURO
                 wa = wb = claro
-                print("  (linha no %s)" % (
-                    "A" if va0 < vb0 else "B"))
         sinal = 1 if dist_mm > 0 else -1
         alvo_mm = abs(dist_mm)
         if abs(norm180(self.alvo - self.rumo())) > ALINHAR_ANTES_RETA_GRAUS:
@@ -419,9 +418,9 @@ class Robo:
         limite_ms = alvo_mm / (VEL_COLETA_LENTA * MM_POR_GRAU) * 1000 * 2 + 2000
         # reta LIVRE (sem seguir linha, sem cruzamento, sem limite): na area verde, res
         # longas -> VEL_COLETA_LIVRE. Na rua (linha/cruzamentos) continua VEL_COLETA
-        topo = VEL_COLETA
+        topo = VEL_COLETA * self.fator_vel
         if not seguir_linha and ao_cruzar is None and vel_max is None:
-            topo = VEL_COLETA_LIVRE
+            topo = VEL_COLETA_LIVRE * self.fator_vel
         f = (topo - VEL_COLETA_LENTA) / (VEL_COLETA - VEL_COLETA_LENTA)
         d_acel, d_freia = DIST_ACELERAR_MM * f, DIST_DESACELERAR_MM * f
         cron = StopWatch()
@@ -524,6 +523,7 @@ class Robo:
         Andar de lado gira um pouco o robo: no fim, para e realinha."""
         if abs(dist_mm) < 1:
             return
+        vel *= self.fator_vel
         v = vel * (1 if dist_mm > 0 else -1) * SINAL_LATERAL
         alvo_mm = abs(dist_mm)
         self.alinhar_fino(parar_no_vermelho=False)   # so gira no lugar: nao invade o vermelho
@@ -661,7 +661,9 @@ class Robo:
                 break
             self.re_livre(RECUO_ESQUADRO_MM)
         rumos = []
-        for vel in (VEL_ESQUADRO, VEL_ESQUADRO_FINO):
+        # 29/11: na divisa amarela (de frente para as lixeiras) a 1a passada e devagar: rapida, ao frear
+        # passava da borda e a garra acertava as lixeiras
+        for vel in ((VEL_ESQUADRO_LIXEIRAS if cor == AMARELO else VEL_ESQUADRO), VEL_ESQUADRO_FINO):
             if rumos:
                 self.alvo = rumos[-1]
                 self.reiniciar_pid()

@@ -291,6 +291,12 @@ def esquadrar_na_azul(robo, pose):
     pose.x = X_LINHA_AZUL - DIST_SENSOR_CENTRO_MM
     robo.reiniciar_pid()
     print("  esquadrou na azul (%d passadas): %+.1f graus" % (len(rumos), corr))
+    if ENTRAR_CENTRAR_MM > 0 and pose.y in RUAS_COLETA:
+        # 29/11 (pedido: entrava fora da linha nas 2 ultimas ruas): entra um pouco na rua (os sensores
+        # saem do azul e ficam na linha preta) e centra nela medindo as 2 bordas. Com a linha a mais
+        # de ~3 cm, o seguir linha nem enxerga a linha e o robo ia a rua toda fora dela
+        mover(robo, pose, pose.x + ENTRAR_CENTRAR_MM, pose.y)
+        centrar_na_linha(robo)
     return True
 
 
@@ -365,7 +371,7 @@ def centrar_na_linha(robo):
     ach2, _ = robo.lateral_ate_borda(-1, lambda a, b: b == "PRETO", 2 * CENTRAR_MAX_MM, VEL_BORDAS)
     l2 = robo.lado_mm()
     if not (ach1 and ach2):
-        print("  !! centrar: nao achou as 2 bordas da linha (%s/%s)" % (ach1, ach2))
+        print("  !! centrar: sem as 2 bordas (%s/%s)" % (ach1, ach2))
         robo.alinhar_fino(parar_no_vermelho=False)
         return
     robo.lateral((l1 + l2) / 2 - robo.lado_mm(), VEL_BORDAS)   # lateral e lado_mm: + = direita
@@ -540,6 +546,7 @@ def coletar(robo):
         volta do meio medido dela. Com voltar=True, volta depois para onde estava."""
         volta = (pose.x, pose.y, pose.d)
         print("  -> ENTREGA de %s" % " + ".join(garra.GARRA["cubos"]))
+        robo.fator_vel = VEL_ENTREGA_FATOR       # 29/11 (pedido): entrega 20% mais rapida
         passo("vira para o Ecoponto", girar_para, robo, pose, OESTE)
         passo("anda ate a area verde", mover, robo, pose, X_LATERAL, pose.y)
         while garra.GARRA["cubos"]:
@@ -604,6 +611,7 @@ def coletar(robo):
             if n_ja:                             # soltou abrindo pouco: so agora, longe, abre toda
                 passo("abre a garra toda (ja longe dos cubos)", garra.abrir_toda, robo)
         if not voltar:
+            robo.fator_vel = 1.0
             return
         if volta[1] in RUAS_COLETA and MEDIR_TODA_RUA:
             ir_para_rua(volta[1])
@@ -611,6 +619,7 @@ def coletar(robo):
             passo("de lado de volta ate y=%d" % volta[1], mover, robo, pose, X_LATERAL, volta[1])
         passo("re ate o ponto de giro", mover, robo, pose, X_GIRO, volta[1])
         passo("vira para a cidade", girar_para, robo, pose, LESTE)
+        robo.fator_vel = 1.0                     # na rua: velocidade normal
         passo("esquadra na linha azul", esquadrar_na_azul, robo, pose)
         if volta[1] in RUAS_COLETA:
             if not voltar_pela_rua(volta[0], volta[1]):
@@ -1064,14 +1073,23 @@ def coletar(robo):
                     passo("de lado ate a rua y=%d" % prox, mover, robo, pose, X_GIRO, prox)
         # REVISAO: com tempo sobrando na partida, passa de novo pelas ruas (de baixo para
         # cima: o robo terminou embaixo) procurando cubo que nao leu ou que o juiz repos
+        # 29/11 (pedido): a revisao vira um LOOP em zigue-zague ate acabar o tempo: passa as ruas de
+        # baixo para cima, depois de cima para baixo, e assim por diante, pegando os cubos que sobraram
+        # ou que o juiz repos. Cubo BRANCO na rua: para antes dele, volta e segue na proxima rua
         revisao[0] = True
-        for rua in sorted(RUAS_COLETA):
-            falta = TEMPO_PARTIDA_MS - robo.cron_partida.time()
-            if not REVISAO_FINAL or falta < TEMPO_RUA_REVISAO_MS:
-                print("  revisao: faltam %d s: para aqui" % (falta // 1000))
-                break
-            ir_para_rua(rua)
-            fazer_rua(rua, rua - 300 if rua - 300 in RUAS_COLETA else None)
+        ordem = sorted(RUAS_COLETA)
+        while REVISAO_FINAL:
+            for rua in ordem:
+                falta = TEMPO_PARTIDA_MS - robo.cron_partida.time()
+                if falta < TEMPO_RUA_REVISAO_MS:
+                    break
+                ir_para_rua(rua)
+                fazer_rua(rua, rua - 300 if rua - 300 in RUAS_COLETA else None)
+            else:
+                ordem = ordem[::-1]              # a proxima passada no sentido contrario
+                continue
+            print("  revisao: faltam %d s: para aqui" % (falta // 1000))
+            break
         passo("volta ate o ponto de giro", mover, robo, pose, X_GIRO, pose.y)
     finally:
         robo.freiar()

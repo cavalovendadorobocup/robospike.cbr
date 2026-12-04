@@ -146,10 +146,10 @@ def _executar_passos(robo, passos):
         if passo[0] == "giro":
             robo.girar(passo[1], len(passo) > 2 and passo[2])
         elif passo[0] == "esquadrar_azul":
-            robo.esquadrar_na_borda(AZUL, VERDE)
+            robo.esquadrar_na_borda(AZUL, VERDE, None, ESQUADRO_MAX_LARGADA_GRAUS)
         elif passo[0] == "esquadrar_partida":
             if ESQUADRAR_NA_PARTIDA:
-                robo.esquadrar_na_borda(passo[1], VERDE)
+                robo.esquadrar_na_borda(passo[1], VERDE, None, ESQUADRO_MAX_LARGADA_GRAUS)
         elif passo[0] == "esquadrar":
             if ESQUADRAR_NO_AMARELO:
                 robo.esquadrar_na_borda(passo[1])
